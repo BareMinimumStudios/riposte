@@ -1,0 +1,59 @@
+plugins {
+    kotlin("jvm")
+    id("net.neoforged.moddev")
+}
+
+group = rootProject.group
+version = rootProject.version.toString().removeSuffix("-fabric")
+base.archivesName.set("riposte-neoforge")
+
+kotlin {
+    jvmToolchain(21)
+    sourceSets.named("main") {
+        kotlin.srcDir(rootProject.file("src/main/kotlin/nel/riposte/config"))
+    }
+}
+
+repositories {
+    mavenCentral()
+    maven("https://api.modrinth.com/maven") {
+        content { includeGroup("maven.modrinth") }
+    }
+    maven("https://maven.theillusivec4.top/") {
+        content { includeGroup("top.theillusivec4.curios") }
+    }
+    maven("https://thedarkcolour.github.io/KotlinForForge/")
+}
+
+neoForge {
+    version = "21.1.266"
+    runs {
+        create("client") { client() }
+        create("server") {
+            server()
+            programArgument("--nogui")
+        }
+    }
+    mods.create("riposte") { sourceSet(sourceSets.main.get()) }
+}
+
+dependencies {
+    implementation("thedarkcolour:kotlinforforge-neoforge:5.11.0")
+    implementation("maven.modrinth:fzzy-config:0.7.7+fix1+1.21+neoforge")
+    val curios = "top.theillusivec4.curios:curios-neoforge:9.6.1+1.21.1"
+    compileOnly("$curios:api")
+    runtimeOnly(curios)
+}
+
+tasks.processResources {
+    inputs.property("version", project.version)
+    filesMatching("META-INF/neoforge.mods.toml") { expand("version" to project.version) }
+    from(rootProject.file("src/main/resources")) {
+        include("assets/riposte/icon.png", "assets/riposte/lang/**", "assets/riposte/models/item/**")
+        include("assets/riposte/textures/item/**", "data/riposte/recipe/**", "data/riposte/tags/item/**")
+    }
+}
+
+tasks.jar {
+    from(rootProject.file("LICENSE"), rootProject.file("LICENSE.upstream"), rootProject.file("NOTICE.md"))
+}

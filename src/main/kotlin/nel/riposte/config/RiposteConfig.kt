@@ -4,10 +4,9 @@ import me.fzzyhmstrs.fzzy_config.config.Config
 import me.fzzyhmstrs.fzzy_config.config.ConfigGroup
 import me.fzzyhmstrs.fzzy_config.config.ConfigGroup.Pop
 import me.fzzyhmstrs.fzzy_config.config.ConfigSection
-import nel.riposte.Riposte
-import net.minecraft.util.Identifier
+import nel.riposte.platform.configId
 
-class RiposteConfig : Config(Identifier.of(Riposte.MOD_ID, "main")) {
+class RiposteConfig : Config(configId("main")) {
     enum class FinisherMode {
         GAUGE_METER, PARRY_COUNT
     }

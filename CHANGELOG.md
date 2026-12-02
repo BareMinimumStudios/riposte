@@ -4,6 +4,10 @@ Release notes follow [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+### Added
+
+- Added a NeoForge development target for Curios equipment and shared Fzzy Config settings.
+
 ### Changed
 
 - Migrated the Fabric build to Kotlin DSL and Gradle 9.9.3.

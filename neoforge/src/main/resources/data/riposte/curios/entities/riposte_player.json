@@ -1,0 +1,12 @@
+{
+  "entities": [
+    "minecraft:player"
+  ],
+  "slots": [
+    "riposte_parry",
+    "head",
+    "back",
+    "ring",
+    "charm"
+  ]
+}
