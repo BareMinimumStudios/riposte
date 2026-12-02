@@ -31,6 +31,7 @@ import net.minecraft.registry.tag.DamageTypeTags
 import net.minecraft.registry.tag.ItemTags
 import net.minecraft.server.network.ServerPlayerEntity
 import net.minecraft.sound.SoundCategory
+import java.util.UUID
 import org.spongepowered.asm.mixin.Mixin
 import org.spongepowered.asm.mixin.Unique
 import org.spongepowered.asm.mixin.injection.At
@@ -42,6 +43,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable
 @Mixin(LivingEntity::class)
 abstract class LivingEntityMixin : HitstopData {
     @Unique private var riposteHitstopTicks = 0
+    @Unique private var riposteGuardedAttacker: UUID? = null
+    @Unique private var riposteGuardedTick = -1L
     override var hitstop: Int
         get() = riposteHitstopTicks
         set(value) { riposteHitstopTicks = value }
@@ -152,6 +155,13 @@ abstract class LivingEntityMixin : HitstopData {
         }
 
         val player = entity as? PlayerEntity ?: return
+        val tick = player.world.time
+        if (attacker is LivingEntity && attacker.uuid == riposteGuardedAttacker &&
+            tick - riposteGuardedTick in 0L..1L && !source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)
+        ) {
+            cir.returnValue = false
+            return
+        }
         val data = player as ParryData
         if (!data.canParryDamageType(source)) return
         val window = data.getCalculatedWindow(config.parryWindowMs)
@@ -229,6 +239,8 @@ abstract class LivingEntityMixin : HitstopData {
             return
         }
 
+        riposteGuardedAttacker = attacker.uuid
+        riposteGuardedTick = tick
         data.lastParriedEntityId = attacker.id
         val strength = config.parryKnockback * if (equipment?.isEquipped(Riposte.IRON_GUARD) == true) {
             config.accessories.ironGuard.knockbackMultiplier

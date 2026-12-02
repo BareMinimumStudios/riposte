@@ -23,6 +23,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent
 import net.neoforged.neoforge.network.PacketDistributor
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent
 import top.theillusivec4.curios.api.CuriosApi
+import java.util.UUID
 import java.util.WeakHashMap
 
 internal class NeoForgeParry(private val config: RiposteConfig) {
@@ -32,6 +33,8 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
         var succeeded = false
         var counterTarget = -1
         var counterUntil = 0L
+        var guardedAttacker: UUID? = null
+        var guardedTick = -1L
     }
 
     private val states = WeakHashMap<ServerPlayer, State>()
@@ -73,14 +76,21 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
     private fun parryDamage(event: LivingIncomingDamageEvent) {
         val player = event.entity as? ServerPlayer ?: return
         val state = states[player] ?: return
+        val source = event.source
+        val tick = player.serverLevel().gameTime
+        val attacker = source.entity as? LivingEntity
+        if (attacker != null && attacker.uuid == state.guardedAttacker &&
+            tick - state.guardedTick in 0L..1L && !source.`is`(DamageTypeTags.BYPASSES_INVULNERABILITY)
+        ) {
+            event.isCanceled = true
+            return
+        }
         if (state.succeeded && !config.allowMultiParry) return
         val bloodring = equipped(player, NeoForgeRiposte.bloodlustfulRing.get())
         val window = config.parryWindowMs * if (bloodring) config.accessories.bloodlustfulRing.windowMultiplier else 1.0
         val time = now()
         if (time - state.startedAt > window) return
 
-        val source = event.source
-        val attacker = source.entity as? LivingEntity
         val projectile = source.directEntity as? Projectile
         val isFall = source.`is`(DamageTypes.FALL)
         val isProjectile = source.`is`(DamageTypeTags.IS_PROJECTILE)
@@ -106,6 +116,8 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
             projectile.deltaMovement = look.scale(projectile.deltaMovement.length().coerceAtLeast(1.5))
             projectile.hurtMarked = true
         } else if (attacker != null && !isProjectile) {
+            state.guardedAttacker = attacker.uuid
+            state.guardedTick = tick
             knockBack(attacker, player, config.parryKnockback)
             finishers.credit(player, attacker, kick = false)
             if (config.kickCombo) {
