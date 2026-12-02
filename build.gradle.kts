@@ -7,7 +7,7 @@ plugins {
 
 fun versionProperty(name: String): String = providers.gradleProperty(name).get()
 
-version = versionProperty("mod_version")
+version = versionProperty("mod_version") + "+" + versionProperty("minecraft_version") + "-fabric"
 group = versionProperty("maven_group")
 
 base.archivesName.set(versionProperty("archives_base_name"))

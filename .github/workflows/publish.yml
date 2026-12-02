@@ -29,12 +29,19 @@ jobs:
         id: release
         shell: bash
         run: |
-          version=$(sed -n 's/^mod_version=//p' gradle.properties | tr -d '\r')
+          mod_version=$(sed -n 's/^mod_version=//p' gradle.properties | tr -d '\r')
+          minecraft_version=$(sed -n 's/^minecraft_version=//p' gradle.properties | tr -d '\r')
+          version="$mod_version+$minecraft_version-fabric"
+          if [[ -z "$mod_version" || -z "$minecraft_version" ]]; then
+            echo "::error::Set mod_version and minecraft_version in gradle.properties."
+            exit 1
+          fi
           if [[ "$GITHUB_REF" != "refs/tags/v$version" ]]; then
             echo "::error::Select the release tag v$version."
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "minecraft_version=$minecraft_version" >> "$GITHUB_OUTPUT"
       - name: Build release
         run: bash ./gradlew :clean :build
       - name: Publish Fabric release
@@ -45,7 +52,7 @@ jobs:
           version: ${{ steps.release.outputs.version }}
           version-type: release
           changelog-file: CHANGELOG.md
-          game-versions: '1.21.1'
+          game-versions: ${{ steps.release.outputs.minecraft_version }}
           loaders: fabric
           java: '21'
           github-tag: ${{ github.ref_name }}

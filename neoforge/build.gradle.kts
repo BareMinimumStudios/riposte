@@ -4,8 +4,9 @@ plugins {
 }
 
 group = rootProject.group
-version = rootProject.version.toString().removeSuffix("-fabric")
-base.archivesName.set("riposte-neoforge")
+version = providers.gradleProperty("mod_version").get() + "+" +
+    providers.gradleProperty("minecraft_version").get() + "-neoforge"
+base.archivesName.set(providers.gradleProperty("archives_base_name"))
 
 kotlin {
     jvmToolchain(21)
