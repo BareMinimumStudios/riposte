@@ -25,14 +25,15 @@ abstract class FovMixin {
         cir: CallbackInfoReturnable<kotlin.Double?>
     ) {
         val client = MinecraftClient.getInstance()
-        if (client.player == null) return
+        val player = client.player ?: return
+        if (camera?.focusedEntity !== player) return
 
         if (RiposteClient.CLIENT_CONFIG.fovChange) {
-            val data: ParryData = client.player as ParryData
+            val data: ParryData = player as ParryData
             val timeSince: kotlin.Long = java.lang.System.currentTimeMillis() - data.successfulParryTimestamp
             val totalDuration: Int = RiposteClient.CLIENT_CONFIG.fovDurationMs
 
-            if (timeSince < totalDuration) {
+            if (timeSince in 0L until totalDuration.toLong()) {
                 val intensity: Float
                 val snapTime = 40.0f
 

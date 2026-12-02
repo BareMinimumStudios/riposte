@@ -67,7 +67,7 @@ internal object NeoForgeParryClient {
         }
         NeoForge.EVENT_BUS.addListener(::drawFinisherPrompt)
         NeoForge.EVENT_BUS.addListener<ViewportEvent.ComputeFov> { event ->
-            if (!config.fovChange || !event.usedConfiguredFov() || event.camera.entity !== Minecraft.getInstance().player) {
+            if (!config.fovChange || event.camera.entity !== Minecraft.getInstance().player) {
                 return@addListener
             }
             val start = parryAt ?: return@addListener
