@@ -107,7 +107,6 @@ class RiposteClient : ClientModInitializer {
                 keyTextures.clear()
             }
         })
-
         registerPackets()
         ClientTickEvents.START_CLIENT_TICK.register(::startTick)
         ClientTickEvents.END_CLIENT_TICK.register(::endTick)
@@ -364,7 +363,7 @@ class RiposteClient : ClientModInitializer {
             RenderSystem.disableBlend()
         }
 
-        val elapsed = now - data.parryTimestamp
+        val elapsed = data.parryCooldownElapsedMs(now)
         val cooldown = data.getCalculatedCooldown(Riposte.CONFIG.parryCooldownMs)
         if (CLIENT_CONFIG.iconMode == RiposteClientConfig.IconMode.DYNAMIC && elapsed > cooldown.toLong() + 1000) return
         val (baseX, baseY) = when (CLIENT_CONFIG.iconAnchor) {

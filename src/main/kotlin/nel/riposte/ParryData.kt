@@ -12,6 +12,8 @@ import kotlin.math.min
 interface ParryData {
     var parryTimestamp: Long
 
+    var parryCooldownCreditMs: Long
+
     var successfulParryTimestamp: Long
 
     var successfulComboTimestamp: Long
@@ -32,7 +34,7 @@ interface ParryData {
             return false
         }
 
-        return System.currentTimeMillis() - this.parryTimestamp >= cooldownMs
+        return parryCooldownElapsedMs(System.currentTimeMillis()) >= cooldownMs
     }
 
     fun getCalculatedCooldown(baseCooldownMs: Int): Int {
@@ -84,10 +86,12 @@ interface ParryData {
         return component.isEquipped(Riposte.IRON_GUARD) || component.isEquipped(Riposte.COPPER_GUARD)
     }
 
+    fun parryCooldownElapsedMs(now: Long): Long = now - parryTimestamp + parryCooldownCreditMs
+
     fun refundParryCooldown(percentage: Float) {
         val currentCooldown = getCalculatedCooldown(Riposte.CONFIG.parryCooldownMs)
         val refundAmount = (currentCooldown * percentage).toLong()
-        this.parryTimestamp = this.parryTimestamp - refundAmount
+        parryCooldownCreditMs += refundAmount
     }
 
     fun applyParryKnockback(target: LivingEntity, strength: Double, x: Double, z: Double) {

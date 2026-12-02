@@ -44,6 +44,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo
 @Mixin(PlayerEntity::class)
 abstract class PlayerEntityMixin : ParryData, FinisherData {
     @Unique private var riposteParryTimestamp = 0L
+    @Unique private var riposteParryCooldownCreditMs = 0L
     @Unique private var riposteSuccessfulParryTimestamp = 0L
     @Unique private var riposteSuccessfulComboTimestamp = 0L
     @Unique private var riposteLastParriedEntityId = -1
@@ -64,7 +65,13 @@ abstract class PlayerEntityMixin : ParryData, FinisherData {
 
     override var parryTimestamp: Long
         get() = riposteParryTimestamp
-        set(value) { riposteParryTimestamp = value }
+        set(value) {
+            riposteParryTimestamp = value
+            parryCooldownCreditMs = 0L
+        }
+    override var parryCooldownCreditMs: Long
+        get() = riposteParryCooldownCreditMs
+        set(value) { riposteParryCooldownCreditMs = value }
     override var successfulParryTimestamp: Long
         get() = riposteSuccessfulParryTimestamp
         set(value) { riposteSuccessfulParryTimestamp = value }
