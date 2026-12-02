@@ -200,8 +200,15 @@ abstract class LivingEntityMixin : HitstopData {
             equipment?.isEquipped(Riposte.IRON_GUARD) == true -> config.accessories.ironGuard.invulnTimeTicks
             else -> 10
         }
-        if (projectile || (attacker != null && attacker.id == data.lastParriedEntityId &&
-                System.currentTimeMillis() - data.successfulParryTimestamp <= window)
+        if (projectile) {
+            if (attacker is LivingEntity) {
+                riposteGuardedAttacker = attacker.uuid
+                riposteGuardedTick = tick
+            }
+            return
+        }
+        if (attacker != null && attacker.id == data.lastParriedEntityId &&
+                System.currentTimeMillis() - data.successfulParryTimestamp <= window
         ) return
 
         val item = player.mainHandStack.item

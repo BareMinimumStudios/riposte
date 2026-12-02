@@ -108,6 +108,10 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
         val lethal = event.amount >= player.health + player.absorptionAmount
         event.isCanceled = true
         state.succeeded = true
+        if (attacker != null) {
+            state.guardedAttacker = attacker.uuid
+            state.guardedTick = tick
+        }
         player.clearFire()
         if (isProjectile && projectile != null && config.deflectProjectiles) {
             val look = player.lookAngle
@@ -116,8 +120,6 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
             projectile.deltaMovement = look.scale(projectile.deltaMovement.length().coerceAtLeast(1.5))
             projectile.hurtMarked = true
         } else if (attacker != null && !isProjectile) {
-            state.guardedAttacker = attacker.uuid
-            state.guardedTick = tick
             knockBack(attacker, player, config.parryKnockback)
             finishers.credit(player, attacker, kick = false)
             if (config.kickCombo) {
