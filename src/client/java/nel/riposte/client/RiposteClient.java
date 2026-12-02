@@ -15,6 +15,7 @@ import me.fzzyhmstrs.fzzy_config.api.ConfigApiJava;
 import me.fzzyhmstrs.fzzy_config.api.RegisterType;
 import nel.riposte.FinisherData;
 import nel.riposte.FinisherDefinition;
+import nel.riposte.FinisherEligibility;
 import nel.riposte.FinisherLoader;
 import nel.riposte.ParryData;
 import nel.riposte.Riposte;
@@ -27,6 +28,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
@@ -56,9 +58,7 @@ import net.minecraft.util.ActionResult;
 import dev.kosmx.playerAnim.core.data.KeyframeAnimation;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.math.Box;
 import net.minecraft.util.math.RotationAxis;
-import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
 import org.lwjgl.glfw.GLFW;
 
@@ -86,7 +86,9 @@ public class RiposteClient implements ClientModInitializer {
 	private static boolean wasCharging = false;
 
 	public static long lastLethalParryTimestamp = 0L;
-	public static boolean shaderActive = false;
+	private static final Identifier LETHAL_OUTLINE = Identifier.of(Riposte.MOD_ID, "shaders/post/lethal_parry.json");
+	private static net.minecraft.client.gl.PostEffectProcessor lethalOutline;
+	private LivingEntity finisherPromptTarget;
 	public static boolean renderLeftArm = false;
 
 	public static boolean lastParryWasFall = false;
@@ -110,7 +112,6 @@ public class RiposteClient implements ClientModInitializer {
 	public static String currentParryAnimation = "";
 
 	private static final Map<String, KeyTextureInfo> KEY_TEXTURE_CACHE = new ConcurrentHashMap<>();
-	private static long lastCacheClear = 0L;
 
 	private static final Map<UUID, ModifierLayer<IAnimation>> ANIMATION_CONTAINERS = new ConcurrentHashMap<>();
 
@@ -204,6 +205,7 @@ public class RiposteClient implements ClientModInitializer {
 			public void reload(ResourceManager manager) {
 				renderTopPadding = 0;
 				renderBottomPadding = 0;
+				KEY_TEXTURE_CACHE.clear();
 			}
 		});
 
@@ -263,9 +265,12 @@ public class RiposteClient implements ClientModInitializer {
 			context.client().execute(() -> {
 				MinecraftClient client = context.client();
 				lastLethalParryTimestamp = System.currentTimeMillis();
-				if (CLIENT_CONFIG.lethalParryShader && client.gameRenderer != null) {
-					((GameRendererInvoker) client.gameRenderer).invokeLoadPostProcessor(Identifier.of(Riposte.MOD_ID, "shaders/post/lethal_parry.json"));
-					shaderActive = true;
+				if (CLIENT_CONFIG.lethalParryShader) {
+					var renderer = (GameRendererInvoker) client.gameRenderer;
+					if (renderer.riposte$getPostProcessor() == null) {
+						renderer.invokeLoadPostProcessor(LETHAL_OUTLINE);
+						lethalOutline = renderer.riposte$getPostProcessor();
+					}
 				}
 			});
 		});
@@ -382,12 +387,15 @@ public class RiposteClient implements ClientModInitializer {
 			}
 		});
 
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			clearLethalOutline(client);
+			finisherPromptTarget = null;
+		});
+
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
-			if (shaderActive) {
-				if (!CLIENT_CONFIG.lethalParryShader || System.currentTimeMillis() - lastLethalParryTimestamp > CLIENT_CONFIG.lethalShaderDurationMs) {
-					if (client.gameRenderer != null) client.gameRenderer.disablePostProcessor();
-					shaderActive = false;
-				}
+			if (lethalOutline != null && (!CLIENT_CONFIG.lethalParryShader || client.world == null
+					|| System.currentTimeMillis() - lastLethalParryTimestamp >= CLIENT_CONFIG.lethalShaderDurationMs)) {
+				clearLethalOutline(client);
 			}
 
 			if (client.player != null) {
@@ -437,49 +445,10 @@ public class RiposteClient implements ClientModInitializer {
 				if (CLIENT_CONFIG.parryActivation == RiposteClientConfig.ExecutionMode.KEYBIND) attemptParry(client);
 			}
 
+			finisherPromptTarget = findFinisherTarget(client);
 			while (finisherKey.wasPressed()) {
-				if (client.player != null && client.world != null) {
-					FinisherData finisherData = (FinisherData) client.player;
-
-					if (finisherData.isExecutingFinisher()) continue;
-
-					Box box = client.player.getBoundingBox().expand(6.0);
-					Entity closestValid = null;
-					double closestDist = Double.MAX_VALUE;
-
-					Vec3d eyePos = client.player.getEyePos();
-					Vec3d lookVec = client.player.getRotationVec(1.0F).normalize();
-
-					for (Entity target : client.world.getEntitiesByClass(LivingEntity.class, box, e -> e != client.player)) {
-						double dist = client.player.distanceTo(target);
-						if (dist > 6.0f) continue;
-
-						Vec3d targetCenter = target.getBoundingBox().getCenter();
-						Vec3d toTarget = targetCenter.subtract(eyePos).normalize();
-						if (lookVec.dotProduct(toTarget) < 0.35) continue;
-
-						String entityId = net.minecraft.registry.Registries.ENTITY_TYPE.getId(target.getType()).toString();
-						if (!Riposte.CONFIG.addons.finishers.isFinisherAllowedFor(entityId)) continue;
-
-						float healthPercent = ((LivingEntity) target).getMaxHealth() > 0 ? (((LivingEntity) target).getHealth() / ((LivingEntity) target).getMaxHealth()) * 100f : 0f;
-						if (!Riposte.CONFIG.addons.finishers.isHealthEligible(healthPercent)) continue;
-
-						boolean canExecute = false;
-						if (Riposte.CONFIG.addons.finishers.finisherMode == nel.riposte.config.RiposteConfig.FinisherMode.GAUGE_METER) {
-							if (finisherData.getFinisherGauge(target.getId()) >= 100f) canExecute = true;
-						} else {
-							if (finisherData.getParryCount(target.getId()) >= Riposte.CONFIG.addons.finishers.finisherParryCountMax) canExecute = true;
-						}
-
-						if (canExecute && dist < closestDist) {
-							closestValid = target;
-							closestDist = dist;
-						}
-					}
-
-					if (closestValid != null) {
-						ClientPlayNetworking.send(new RipostePayloads.ExecuteFinisherPayload(closestValid.getId()));
-					}
+				if (finisherPromptTarget != null && ClientPlayNetworking.canSend(RipostePayloads.ExecuteFinisherPayload.ID)) {
+					ClientPlayNetworking.send(new RipostePayloads.ExecuteFinisherPayload(finisherPromptTarget.getId()));
 				}
 			}
 		});
@@ -491,117 +460,81 @@ public class RiposteClient implements ClientModInitializer {
 			return ActionResult.PASS;
 		});
 
-		WorldRenderEvents.LAST.register(context -> {
+		WorldRenderEvents.AFTER_ENTITIES.register(context -> {
 			MinecraftClient client = MinecraftClient.getInstance();
-			if (client.player == null || client.world == null || !Riposte.CONFIG.addons.finishers.enableFinishers) return;
+			LivingEntity target = finisherPromptTarget;
+			if (target == null || target.getWorld() != client.world || !target.isAlive()
+					|| context.matrixStack() == null || context.consumers() == null) return;
 
-			FinisherData finisherData = (FinisherData) client.player;
-			if (finisherData.isExecutingFinisher()) return;
+			net.minecraft.client.util.math.MatrixStack matrices = context.matrixStack();
+			net.minecraft.client.render.Camera camera = context.camera();
+			float tickDelta = client.getRenderTickCounter().getTickDelta(true);
 
-			Box box = client.player.getBoundingBox().expand(6.0);
-			Vec3d eyePos = client.player.getEyePos();
-			Vec3d lookVec = client.player.getRotationVec(1.0F).normalize();
+			double x = net.minecraft.util.math.MathHelper.lerp(tickDelta, target.lastRenderX, target.getX()) - camera.getPos().x;
+			double y = net.minecraft.util.math.MathHelper.lerp(tickDelta, target.lastRenderY, target.getY()) + (target.getHeight() * 0.55f) - camera.getPos().y;
+			double z = net.minecraft.util.math.MathHelper.lerp(tickDelta, target.lastRenderZ, target.getZ()) - camera.getPos().z;
 
-			for (Entity target : client.world.getEntitiesByClass(LivingEntity.class, box, e -> e != client.player)) {
-				if (client.player.distanceTo(target) > 6.0f) continue;
+			matrices.push();
+			matrices.translate(x, y, z);
+			matrices.multiply(camera.getRotation());
 
-				Vec3d targetCenter = target.getBoundingBox().getCenter();
-				Vec3d toTarget = targetCenter.subtract(eyePos).normalize();
-				if (lookVec.dotProduct(toTarget) < 0.35) continue;
+			float scale = CLIENT_CONFIG.addons.finishers.contextualButtonPromptSize;
+			if (scale <= 0.001f) scale = 0.025f;
+			matrices.scale(-scale, -scale, scale);
 
-				String entityId = net.minecraft.registry.Registries.ENTITY_TYPE.getId(target.getType()).toString();
+			Matrix4f matrix4f = matrices.peek().getPositionMatrix();
+			int light = 15728880;
 
-				if (Riposte.CONFIG.addons.finishers.isFinisherAllowedFor(entityId)) {
-					boolean canExecute = false;
+			net.minecraft.client.render.VertexConsumer consumer = context.consumers().getBuffer(net.minecraft.client.render.RenderLayer.getTextSeeThrough(FINISHER_PROMPT_BG));
+			float texSize = 16f;
 
-					float healthPercent = ((LivingEntity) target).getMaxHealth() > 0 ? (((LivingEntity) target).getHealth() / ((LivingEntity) target).getMaxHealth()) * 100f : 0f;
-					if (Riposte.CONFIG.addons.finishers.isHealthEligible(healthPercent)) {
-						if (Riposte.CONFIG.addons.finishers.finisherMode == nel.riposte.config.RiposteConfig.FinisherMode.GAUGE_METER) {
-							if (finisherData.getFinisherGauge(target.getId()) >= 100f) canExecute = true;
-						} else {
-							if (finisherData.getParryCount(target.getId()) >= Riposte.CONFIG.addons.finishers.finisherParryCountMax) canExecute = true;
-						}
-					}
+			consumer.vertex(matrix4f, -texSize, -texSize, 0).color(255, 255, 255, 255).texture(1f, 0f).light(light);
+			consumer.vertex(matrix4f, -texSize, texSize, 0).color(255, 255, 255, 255).texture(1f, 1f).light(light);
+			consumer.vertex(matrix4f, texSize, texSize, 0).color(255, 255, 255, 255).texture(0f, 1f).light(light);
+			consumer.vertex(matrix4f, texSize, -texSize, 0).color(255, 255, 255, 255).texture(0f, 0f).light(light);
 
-					if (canExecute) {
-						net.minecraft.client.util.math.MatrixStack matrices = context.matrixStack();
-						net.minecraft.client.render.Camera camera = context.camera();
-						float tickDelta = client.getRenderTickCounter().getTickDelta(true);
+			consumer.vertex(matrix4f, texSize, -texSize, 0).color(255, 255, 255, 255).texture(0f, 0f).light(light);
+			consumer.vertex(matrix4f, texSize, texSize, 0).color(255, 255, 255, 255).texture(0f, 1f).light(light);
+			consumer.vertex(matrix4f, -texSize, texSize, 0).color(255, 255, 255, 255).texture(1f, 1f).light(light);
+			consumer.vertex(matrix4f, -texSize, -texSize, 0).color(255, 255, 255, 255).texture(1f, 0f).light(light);
 
-						double x = net.minecraft.util.math.MathHelper.lerp(tickDelta, target.lastRenderX, target.getX()) - camera.getPos().x;
-						double y = net.minecraft.util.math.MathHelper.lerp(tickDelta, target.lastRenderY, target.getY()) + (target.getHeight() * 0.55f) - camera.getPos().y;
-						double z = net.minecraft.util.math.MathHelper.lerp(tickDelta, target.lastRenderZ, target.getZ()) - camera.getPos().z;
 
-						matrices.push();
-						matrices.translate(x, y, z);
-						matrices.multiply(client.gameRenderer.getCamera().getRotation());
+			String rawKeyName = finisherKey.getBoundKeyLocalizedText().getString().trim();
+			KeyTextureInfo keyInfo = getKeyTextureInfo(rawKeyName);
 
-						float scale = CLIENT_CONFIG.addons.finishers.contextualButtonPromptSize;
-						if (scale <= 0.001f) scale = 0.025f;
-						matrices.scale(-scale, -scale, scale);
+			float keySize = 9.5f;
+			boolean isAsciiFont = keyInfo.identifier.getPath().contains("ascii");
+			float xOffset = isAsciiFont ? -2.0f : 0.0f;
 
-						Matrix4f matrix4f = matrices.peek().getPositionMatrix();
-						int light = 15728880;
+			float x1 = -keySize + xOffset;
+			float x2 = keySize + xOffset;
+			float y1 = -keySize;
+			float y2 = keySize;
 
-						net.minecraft.client.render.VertexConsumer consumer = context.consumers().getBuffer(net.minecraft.client.render.RenderLayer.getTextSeeThrough(FINISHER_PROMPT_BG));
-						float texSize = 16f;
+			net.minecraft.client.render.VertexConsumer keyConsumer = context.consumers().getBuffer(net.minecraft.client.render.RenderLayer.getTextSeeThrough(keyInfo.identifier));
 
-						consumer.vertex(matrix4f, -texSize, -texSize, 0).color(255, 255, 255, 255).texture(1f, 0f).light(light);
-						consumer.vertex(matrix4f, -texSize, texSize, 0).color(255, 255, 255, 255).texture(1f, 1f).light(light);
-						consumer.vertex(matrix4f, texSize, texSize, 0).color(255, 255, 255, 255).texture(0f, 1f).light(light);
-						consumer.vertex(matrix4f, texSize, -texSize, 0).color(255, 255, 255, 255).texture(0f, 0f).light(light);
+			keyConsumer.vertex(matrix4f, x1, y1, -0.05f).color(255, 255, 255, 255).texture(keyInfo.u1, keyInfo.v0).light(light);
+			keyConsumer.vertex(matrix4f, x1, y2, -0.05f).color(255, 255, 255, 255).texture(keyInfo.u1, keyInfo.v1).light(light);
+			keyConsumer.vertex(matrix4f, x2, y2, -0.05f).color(255, 255, 255, 255).texture(keyInfo.u0, keyInfo.v1).light(light);
+			keyConsumer.vertex(matrix4f, x2, y1, -0.05f).color(255, 255, 255, 255).texture(keyInfo.u0, keyInfo.v0).light(light);
 
-						consumer.vertex(matrix4f, texSize, -texSize, 0).color(255, 255, 255, 255).texture(0f, 0f).light(light);
-						consumer.vertex(matrix4f, texSize, texSize, 0).color(255, 255, 255, 255).texture(0f, 1f).light(light);
-						consumer.vertex(matrix4f, -texSize, texSize, 0).color(255, 255, 255, 255).texture(1f, 1f).light(light);
-						consumer.vertex(matrix4f, -texSize, -texSize, 0).color(255, 255, 255, 255).texture(1f, 0f).light(light);
+			keyConsumer.vertex(matrix4f, x2, y1, -0.05f).color(255, 255, 255, 255).texture(keyInfo.u0, keyInfo.v0).light(light);
+			keyConsumer.vertex(matrix4f, x2, y2, -0.05f).color(255, 255, 255, 255).texture(keyInfo.u0, keyInfo.v1).light(light);
+			keyConsumer.vertex(matrix4f, x1, y2, -0.05f).color(255, 255, 255, 255).texture(keyInfo.u1, keyInfo.v1).light(light);
+			keyConsumer.vertex(matrix4f, x1, y1, -0.05f).color(255, 255, 255, 255).texture(keyInfo.u1, keyInfo.v0).light(light);
 
-						if (context.consumers() instanceof net.minecraft.client.render.VertexConsumerProvider.Immediate immediate) {
-							immediate.draw();
-						}
+			keyConsumer.vertex(matrix4f, x1, y1, 0.05f).color(255, 255, 255, 255).texture(keyInfo.u1, keyInfo.v0).light(light);
+			keyConsumer.vertex(matrix4f, x1, y2, 0.05f).color(255, 255, 255, 255).texture(keyInfo.u1, keyInfo.v1).light(light);
+			keyConsumer.vertex(matrix4f, x2, y2, 0.05f).color(255, 255, 255, 255).texture(keyInfo.u0, keyInfo.v1).light(light);
+			keyConsumer.vertex(matrix4f, x2, y1, 0.05f).color(255, 255, 255, 255).texture(keyInfo.u0, keyInfo.v0).light(light);
 
-						String rawKeyName = finisherKey.getBoundKeyLocalizedText().getString().trim();
-						KeyTextureInfo keyInfo = getKeyTextureInfo(rawKeyName);
+			keyConsumer.vertex(matrix4f, x2, y1, 0.05f).color(255, 255, 255, 255).texture(keyInfo.u0, keyInfo.v0).light(light);
+			keyConsumer.vertex(matrix4f, x2, y2, 0.05f).color(255, 255, 255, 255).texture(keyInfo.u0, keyInfo.v1).light(light);
+			keyConsumer.vertex(matrix4f, x1, y2, 0.05f).color(255, 255, 255, 255).texture(keyInfo.u1, keyInfo.v1).light(light);
+			keyConsumer.vertex(matrix4f, x1, y1, 0.05f).color(255, 255, 255, 255).texture(keyInfo.u1, keyInfo.v0).light(light);
 
-						float keySize = 9.5f;
-						boolean isAsciiFont = keyInfo.identifier.getPath().contains("ascii");
-						float xOffset = isAsciiFont ? -2.0f : 0.0f;
 
-						float x1 = -keySize + xOffset;
-						float x2 = keySize + xOffset;
-						float y1 = -keySize;
-						float y2 = keySize;
-
-						net.minecraft.client.render.VertexConsumer keyConsumer = context.consumers().getBuffer(net.minecraft.client.render.RenderLayer.getTextSeeThrough(keyInfo.identifier));
-
-						keyConsumer.vertex(matrix4f, x1, y1, -0.05f).color(255, 255, 255, 255).texture(keyInfo.u1, keyInfo.v0).light(light);
-						keyConsumer.vertex(matrix4f, x1, y2, -0.05f).color(255, 255, 255, 255).texture(keyInfo.u1, keyInfo.v1).light(light);
-						keyConsumer.vertex(matrix4f, x2, y2, -0.05f).color(255, 255, 255, 255).texture(keyInfo.u0, keyInfo.v1).light(light);
-						keyConsumer.vertex(matrix4f, x2, y1, -0.05f).color(255, 255, 255, 255).texture(keyInfo.u0, keyInfo.v0).light(light);
-
-						keyConsumer.vertex(matrix4f, x2, y1, -0.05f).color(255, 255, 255, 255).texture(keyInfo.u0, keyInfo.v0).light(light);
-						keyConsumer.vertex(matrix4f, x2, y2, -0.05f).color(255, 255, 255, 255).texture(keyInfo.u0, keyInfo.v1).light(light);
-						keyConsumer.vertex(matrix4f, x1, y2, -0.05f).color(255, 255, 255, 255).texture(keyInfo.u1, keyInfo.v1).light(light);
-						keyConsumer.vertex(matrix4f, x1, y1, -0.05f).color(255, 255, 255, 255).texture(keyInfo.u1, keyInfo.v0).light(light);
-
-						keyConsumer.vertex(matrix4f, x1, y1, 0.05f).color(255, 255, 255, 255).texture(keyInfo.u1, keyInfo.v0).light(light);
-						keyConsumer.vertex(matrix4f, x1, y2, 0.05f).color(255, 255, 255, 255).texture(keyInfo.u1, keyInfo.v1).light(light);
-						keyConsumer.vertex(matrix4f, x2, y2, 0.05f).color(255, 255, 255, 255).texture(keyInfo.u0, keyInfo.v1).light(light);
-						keyConsumer.vertex(matrix4f, x2, y1, 0.05f).color(255, 255, 255, 255).texture(keyInfo.u0, keyInfo.v0).light(light);
-
-						keyConsumer.vertex(matrix4f, x2, y1, 0.05f).color(255, 255, 255, 255).texture(keyInfo.u0, keyInfo.v0).light(light);
-						keyConsumer.vertex(matrix4f, x2, y2, 0.05f).color(255, 255, 255, 255).texture(keyInfo.u0, keyInfo.v1).light(light);
-						keyConsumer.vertex(matrix4f, x1, y2, 0.05f).color(255, 255, 255, 255).texture(keyInfo.u1, keyInfo.v1).light(light);
-						keyConsumer.vertex(matrix4f, x1, y1, 0.05f).color(255, 255, 255, 255).texture(keyInfo.u1, keyInfo.v0).light(light);
-
-						if (context.consumers() instanceof net.minecraft.client.render.VertexConsumerProvider.Immediate immediate) {
-							immediate.draw();
-						}
-
-						matrices.pop();
-					}
-				}
-			}
+			matrices.pop();
 		});
 
 		HudRenderCallback.EVENT.register((drawContext, renderTickCounter) -> {
@@ -684,15 +617,44 @@ public class RiposteClient implements ClientModInitializer {
 		});
 	}
 
+	private static void clearLethalOutline(MinecraftClient client) {
+		if (lethalOutline != null && ((GameRendererInvoker) client.gameRenderer).riposte$getPostProcessor() == lethalOutline) {
+			client.gameRenderer.disablePostProcessor();
+		}
+		lethalOutline = null;
+	}
+
+	private static LivingEntity findFinisherTarget(MinecraftClient client) {
+		var player = client.player;
+		var world = client.world;
+		var config = Riposte.CONFIG.addons.finishers;
+		if (player == null || world == null || !config.enableFinishers) return null;
+
+		var data = (FinisherData) player;
+		if (data.isExecutingFinisher()) return null;
+
+		LivingEntity closest = null;
+		double closestDistance = Double.POSITIVE_INFINITY;
+		var search = player.getBoundingBox().expand(FinisherEligibility.RANGE);
+		for (LivingEntity target : world.getEntitiesByClass(LivingEntity.class, search, entity -> entity != player)) {
+			double distance = player.squaredDistanceTo(target);
+			if (distance >= closestDistance) continue;
+
+			int id = target.getId();
+			boolean ready = config.finisherMode == nel.riposte.config.RiposteConfig.FinisherMode.GAUGE_METER
+					? data.getFinisherGauge(id) >= FinisherEligibility.REQUIRED_GAUGE
+					: data.getParryCount(id) >= config.finisherParryCountMax;
+			if (ready && FinisherEligibility.canTarget(player, target)) {
+				closest = target;
+				closestDistance = distance;
+			}
+		}
+		return closest;
+	}
+
 	public static KeyTextureInfo getKeyTextureInfo(String keyString) {
 		if (keyString == null || keyString.isEmpty()) {
 			keyString = "H";
-		}
-
-		long now = System.currentTimeMillis();
-		if (now - lastCacheClear > 3000L) {
-			KEY_TEXTURE_CACHE.clear();
-			lastCacheClear = now;
 		}
 
 		String normalized = keyString.trim();
