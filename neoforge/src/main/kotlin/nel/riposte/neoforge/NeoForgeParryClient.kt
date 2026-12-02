@@ -50,6 +50,7 @@ internal object NeoForgeParryClient {
     private var parryAt: Long? = null
     private var fallParry = false
     private var finisherCameraTrack: FinisherCameraTrack? = null
+    private val finisherEndTicks = java.util.WeakHashMap<AbstractClientPlayer, Int>()
     private var outlineUntil = 0L
     private var outline: PostChain? = null
     private val layerId = ResourceLocation.fromNamespaceAndPath("riposte", "animation")
@@ -87,6 +88,7 @@ internal object NeoForgeParryClient {
                 parryAt = null
                 fallParry = false
                 finisherCameraTrack = null
+                finisherEndTicks.clear()
                 clearOutline(client)
             }
             if (outline != null && (!config.lethalParryShader || now() >= outlineUntil)) clearOutline(client)
@@ -144,6 +146,15 @@ internal object NeoForgeParryClient {
     private fun fade(start: Long?, duration: Int, time: Long): Float =
         if (start == null || duration <= 0) 0f
         else (1f - (time - start).toFloat() / duration).coerceIn(0f, 1f)
+
+    fun shouldAlignFacing(player: AbstractClientPlayer): Boolean {
+        val endTick = finisherEndTicks[player]
+        if (endTick != null) {
+            if (player.tickCount < endTick) return true
+            finisherEndTicks.remove(player)
+        }
+        return activeAnimation(player) != null
+    }
 
     fun activeAnimation(player: AbstractClientPlayer): KeyframeAnimationPlayer? {
         val layer = PlayerAnimationAccess.getPlayerAssociatedData(player).get(layerId) as? ModifierLayer<*>
@@ -255,6 +266,7 @@ internal object NeoForgeParryClient {
         val animation = PlayerAnimationRegistry.getAnimation(id) as? KeyframeAnimation ?: return
         @Suppress("UNCHECKED_CAST")
         val layer = PlayerAnimationAccess.getPlayerAssociatedData(player).get(layerId) as? ModifierLayer<IAnimation> ?: return
+        packet.cameraTrack?.let { finisherEndTicks[player] = player.tickCount + it.duration }
         if (player === client.player) finisherCameraTrack = packet.cameraTrack
         val playback = KeyframeAnimationPlayer(animation)
         if (player === client.player && config.firstPersonAnimations) {

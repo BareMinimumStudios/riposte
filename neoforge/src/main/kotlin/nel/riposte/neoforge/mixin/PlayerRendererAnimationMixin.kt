@@ -23,7 +23,7 @@ abstract class PlayerRendererAnimationMixin {
         light: Int,
         callback: CallbackInfo,
     ) {
-        if (NeoForgeParryClient.activeAnimation(player) == null) return
+        if (!NeoForgeParryClient.shouldAlignFacing(player)) return
         val viewYaw = Mth.rotLerp(partialTick, player.yRotO, player.yRot)
         player.yBodyRot = viewYaw
         player.yBodyRotO = viewYaw
