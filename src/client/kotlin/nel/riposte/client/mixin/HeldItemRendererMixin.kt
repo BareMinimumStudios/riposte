@@ -1,9 +1,10 @@
 package nel.riposte.client.mixin
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation
 import dev.kosmx.playerAnim.api.TransformType
 import dev.kosmx.playerAnim.core.util.Vec3f
-import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationAccess
-import nel.riposte.Riposte
+import nel.riposte.client.RiposteClient
 import nel.riposte.client.compat.FPMCompat
 import net.minecraft.client.MinecraftClient
 import net.minecraft.client.network.AbstractClientPlayerEntity
@@ -11,81 +12,52 @@ import net.minecraft.client.render.VertexConsumerProvider
 import net.minecraft.client.render.item.HeldItemRenderer
 import net.minecraft.client.util.math.MatrixStack
 import net.minecraft.item.ItemStack
+import net.minecraft.util.Arm
 import net.minecraft.util.Hand
-import net.minecraft.util.Identifier
 import net.minecraft.util.math.RotationAxis
 import org.spongepowered.asm.mixin.Mixin
-import org.spongepowered.asm.mixin.injection.At
-import org.spongepowered.asm.mixin.injection.Inject
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo
 
 @Mixin(HeldItemRenderer::class)
-class HeldItemRendererMixin {
-    @Inject(
-        method = ["renderFirstPersonItem"],
-        at = [At("HEAD")]
-    )
-    private fun `riposte$renderCustomViewmodel`(
+abstract class HeldItemRendererMixin {
+    @WrapMethod(method = ["renderFirstPersonItem"])
+    private fun riposteRenderAnimatedHand(
         player: AbstractClientPlayerEntity,
         tickDelta: Float,
         pitch: Float,
-        hand: Hand?,
+        hand: Hand,
         swingProgress: Float,
-        item: ItemStack?,
+        item: ItemStack,
         equipProgress: Float,
         matrices: MatrixStack,
-        vertexConsumers: VertexConsumerProvider?,
+        vertexConsumers: VertexConsumerProvider,
         light: Int,
-        ci: CallbackInfo?
+        original: Operation<Void>,
     ) {
-        if (FPMCompat.isFpmEnabled) return
+        val animation = if (player === MinecraftClient.getInstance().player &&
+            RiposteClient.CLIENT_CONFIG.firstPersonAnimations && !FPMCompat.isFpmEnabled && !item.isEmpty
+        ) RiposteClient.getAnimationContainer(player)?.takeIf { it.isActive } else null
 
-        if (player === MinecraftClient.getInstance().player && hand == Hand.MAIN_HAND) {
-            val animationContainer =
-                PlayerAnimationAccess.getPlayerAssociatedData(player)
-                    .get(Identifier.of(Riposte.MOD_ID, "animation"))
+        if (animation == null) {
+            original.call(player, tickDelta, pitch, hand, swingProgress, item, equipProgress, matrices, vertexConsumers, light)
+            return
+        }
 
-            if (animationContainer != null && animationContainer.isActive()) {
-                val rotation = animationContainer.get3DTransform(
-                    "rightArm",
-                    TransformType.ROTATION,
-                    tickDelta,
-                    Vec3f(0f, 0f, 0f)
-                )
-                val position = animationContainer.get3DTransform(
-                    "rightArm",
-                    TransformType.POSITION,
-                    tickDelta,
-                    Vec3f(0f, 0f, 0f)
-                )
-
-                matrices.translate(0.0, -0.5, 0.0)
-
-                matrices.multiply(RotationAxis.POSITIVE_Z.rotation(rotation.getZ()))
-                matrices.multiply(RotationAxis.POSITIVE_Y.rotation(rotation.getY()))
-                matrices.multiply(RotationAxis.POSITIVE_X.rotation(rotation.getX()))
-
-                matrices.translate(position.getX() / 16.0, position.getY() / 16.0, position.getZ() / 16.0)
-
-                val itemRotation = animationContainer.get3DTransform(
-                    "rightItem",
-                    TransformType.ROTATION,
-                    tickDelta,
-                    Vec3f(0f, 0f, 0f)
-                )
-                val itemPosition = animationContainer.get3DTransform(
-                    "rightItem",
-                    TransformType.POSITION,
-                    tickDelta,
-                    Vec3f(0f, 0f, 0f)
-                )
-
-                matrices.multiply(RotationAxis.POSITIVE_Z.rotation(itemRotation.getZ()))
-                matrices.multiply(RotationAxis.POSITIVE_Y.rotation(itemRotation.getY()))
-                matrices.multiply(RotationAxis.POSITIVE_X.rotation(itemRotation.getX()))
-
-                matrices.translate(itemPosition.getX() / 16.0, itemPosition.getY() / 16.0, itemPosition.getZ() / 16.0)
+        val right = if (hand == Hand.MAIN_HAND) player.mainArm == Arm.RIGHT else player.mainArm == Arm.LEFT
+        val side = if (right) "right" else "left"
+        matrices.push()
+        try {
+            matrices.translate(0.0, -0.5, 0.0)
+            for (part in listOf(side + "Arm", side + "Item")) {
+                val rotation = animation.get3DTransform(part, TransformType.ROTATION, tickDelta, Vec3f(0f, 0f, 0f))
+                val position = animation.get3DTransform(part, TransformType.POSITION, tickDelta, Vec3f(0f, 0f, 0f))
+                matrices.multiply(RotationAxis.POSITIVE_Z.rotation(rotation.z))
+                matrices.multiply(RotationAxis.POSITIVE_Y.rotation(rotation.y))
+                matrices.multiply(RotationAxis.POSITIVE_X.rotation(rotation.x))
+                matrices.translate(position.x / 16.0, position.y / 16.0, position.z / 16.0)
             }
+            original.call(player, tickDelta, pitch, hand, swingProgress, item, equipProgress, matrices, vertexConsumers, light)
+        } finally {
+            matrices.pop()
         }
     }
 }
