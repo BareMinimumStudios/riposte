@@ -46,6 +46,8 @@ internal object NeoForgeParryClient {
     private var promptId = -1
     private var flashUntil = 0L
     private var recoilAt: Long? = null
+    private var parryAt: Long? = null
+    private var fallParry = false
     private var shakeAt: Long? = null
     private var angleAt: Long? = null
     private var movementAt: Long? = null
@@ -71,12 +73,26 @@ internal object NeoForgeParryClient {
         }
         NeoForge.EVENT_BUS.addListener(::drawFinisherPrompt)
         NeoForge.EVENT_BUS.addListener(::applyCameraAngles)
+        NeoForge.EVENT_BUS.addListener<ViewportEvent.ComputeFov> { event ->
+            if (!config.fovChange || !event.usedConfiguredFov() || event.camera.entity !== Minecraft.getInstance().player) {
+                return@addListener
+            }
+            val start = parryAt ?: return@addListener
+            val elapsed = now() - start
+            val duration = config.fovDurationMs
+            if (elapsed !in 0L until duration.toLong()) return@addListener
+            val strength = if (elapsed <= 40L) sin(elapsed / 40.0 * (Math.PI / 2))
+                else (1.0 - (elapsed - 40.0) / (duration - 40.0)).let { it * it * it }
+            event.fov += config.fovZoom * strength
+        }
         NeoForge.EVENT_BUS.addListener<ClientTickEvent.Post> {
             val client = Minecraft.getInstance()
             if (client.level == null || client.player == null) {
                 promptId = -1
                 flashUntil = 0L
                 recoilAt = null
+                parryAt = null
+                fallParry = false
                 shakeAt = null
                 angleAt = null
                 movementAt = null
@@ -107,7 +123,12 @@ internal object NeoForgeParryClient {
         if (event.camera.entity !== player) return
 
         val recoil = fade(recoilAt, config.recoilDurationMs)
-        if (config.cameraRecoil) event.pitch += config.recoilIntensity * recoil * recoil * recoil
+        if (config.cameraRecoil && recoil > 0f) {
+            val angle = if (fallParry) Math.PI / 2 else java.util.Random(recoilAt ?: 0L).nextDouble() * Math.PI * 2
+            val strength = config.recoilIntensity * recoil * recoil * recoil
+            event.pitch += sin(angle).toFloat() * strength
+            event.yaw += cos(angle).toFloat() * strength
+        }
         if (config.cameraShake) {
             val time = shakeAt?.let { (now() - it).toDouble() } ?: 0.0
             val shake = shakeAmount * config.shakeIntensity * fade(shakeAt, 250)
@@ -130,7 +151,9 @@ internal object NeoForgeParryClient {
 
     fun finisherCameraMovement(): Vector3f? {
         val amount = fade(movementAt, 300)
-        return if (amount > 0f) Vector3f(movement).mul(amount) else null
+        val fall = if (config.parryFallCameraFlow && fallParry) fade(parryAt, 1000) else 0f
+        if (amount <= 0f && fall <= 0f) return null
+        return Vector3f(movement).mul(amount).add(0f, -0.75f * fall * fall * fall, 0f)
     }
 
     private fun fade(start: Long?, duration: Int): Float =
@@ -220,7 +243,7 @@ internal object NeoForgeParryClient {
             when (packet.key) {
                 "lethal_outline" -> { startOutline(client); return }
                 "finisher_flash" -> { flashUntil = now() + config.screenFlashDurationMs; return }
-                "finisher_camera_recoil" -> { recoilAt = now(); return }
+                "finisher_camera_recoil" -> { recoilAt = now(); fallParry = false; return }
                 "finisher_camera_shake" -> { shakeAt = now(); shakeAmount = packet.amount; return }
                 "finisher_camera_pitch", "finisher_camera_yaw" -> {
                     val remaining = fade(angleAt, 250)
@@ -233,6 +256,27 @@ internal object NeoForgeParryClient {
                     movement.mul(fade(movementAt, 300)).add(packet.x, packet.y, packet.z)
                     movementAt = now()
                     return
+                }
+            }
+        }
+        if (player === client.player) {
+            when (packet.key) {
+                "parry_weapon", "parry_fist", "parry_fall_damage" -> {
+                    val time = now()
+                    parryAt = time
+                    recoilAt = time
+                    fallParry = packet.key == "parry_fall_damage"
+                    if (!fallParry) {
+                        flashUntil = time + config.screenFlashDurationMs
+                        shakeAt = time
+                        shakeAmount = 3f
+                    } else {
+                        shakeAt = null
+                    }
+                }
+                "weapon_kick_hit", "kick_hit" -> {
+                    flashUntil = now() + config.screenFlashDurationMs
+                    fallParry = false
                 }
             }
         }
