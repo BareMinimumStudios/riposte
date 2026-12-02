@@ -35,7 +35,7 @@
 		"java": ">=21",
 		"fabric-api": "*",
 		"fabric-language-kotlin": ">=1.13.7+kotlin.2.2.21",
-		"fzzy_config": "*",
+		"fzzy_config": ">=0.7.7",
 		"player-animator": "*",
 		"trinkets": ">=3.9.0"
 	}
