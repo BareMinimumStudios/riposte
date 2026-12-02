@@ -3,6 +3,8 @@ package nel.riposte.neoforge
 import me.fzzyhmstrs.fzzy_config.api.ConfigApiJava
 import nel.riposte.config.RiposteConfig
 import net.minecraft.resources.ResourceLocation
+import net.minecraft.core.registries.Registries
+import net.minecraft.sounds.SoundEvent
 import net.minecraft.world.entity.ai.attributes.AttributeModifier
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
@@ -21,6 +23,7 @@ class NeoForgeRiposte(bus: IEventBus) {
     init {
         config = ConfigApiJava.registerAndLoadConfig(::RiposteConfig)
         items.register(bus)
+        sounds.register(bus)
         NeoForgeParry(config).register(bus)
         if (FMLEnvironment.dist == Dist.CLIENT) NeoForgeParryClient.register(bus)
     }
@@ -29,6 +32,14 @@ class NeoForgeRiposte(bus: IEventBus) {
         const val ID = "riposte"
         private lateinit var config: RiposteConfig
         private val items = DeferredRegister.createItems(ID)
+        private val sounds = DeferredRegister.create(Registries.SOUND_EVENT, ID)
+
+        init {
+            for (name in listOf("finisher_fist1", "finisher_fist2", "finisher_fist3")) {
+                val id = ResourceLocation.fromNamespaceAndPath(ID, name)
+                sounds.register(name) { -> SoundEvent.createVariableRangeEvent(id) }
+            }
+        }
 
         val ironGuard = accessory("iron_guard", Rarity.RARE)
         val leatherSock = accessory("leather_sock", Rarity.RARE)

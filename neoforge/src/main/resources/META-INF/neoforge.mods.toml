@@ -44,3 +44,6 @@ type="required"
 versionRange="[2.0.4,)"
 ordering="AFTER"
 side="CLIENT"
+
+[[mixins]]
+config="riposte.neoforge.mixins.json"

@@ -27,6 +27,7 @@ import top.theillusivec4.curios.api.CuriosApi
 import java.util.WeakHashMap
 
 internal class NeoForgeParry(private val config: RiposteConfig) {
+    private val finishers = NeoForgeFinishers(config.addons.finishers)
     private class State {
         var startedAt = 0L
         var succeeded = false
@@ -37,12 +38,19 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
     private val states = WeakHashMap<ServerPlayer, State>()
 
     fun register(bus: IEventBus) {
+        finishers.register()
         NeoForge.EVENT_BUS.addListener(::parryDamage)
         NeoForge.EVENT_BUS.addListener(::kickCombo)
         bus.addListener<RegisterPayloadHandlersEvent> { event ->
             val registrar = event.registrar("1")
             registrar.playToServer(ParryRequest.TYPE, ParryRequest.CODEC) { _, context ->
                 context.enqueueWork { (context.player() as? ServerPlayer)?.let(::begin) }
+            }
+            registrar.playToServer(ExecuteFinisher.TYPE, ExecuteFinisher.CODEC) { packet, context ->
+                context.enqueueWork { (context.player() as? ServerPlayer)?.let { finishers.execute(it, packet.entityId) } }
+            }
+            registrar.playToClient(FinisherPrompt.TYPE, FinisherPrompt.CODEC) { packet, context ->
+                context.enqueueWork { NeoForgeParryClient.setPrompt(packet) }
             }
             registrar.playToClient(ParryAnimation.TYPE, ParryAnimation.CODEC) { packet, context ->
                 context.enqueueWork { NeoForgeParryClient.animate(packet) }
@@ -51,7 +59,7 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
     }
 
     private fun begin(player: ServerPlayer) {
-        if (!player.isAlive || player.isSpectator || (!config.allowParryWhileUsingItem && player.isUsingItem)) return
+        if (finishers.isExecuting(player) || !player.isAlive || player.isSpectator || (!config.allowParryWhileUsingItem && player.isUsingItem)) return
         val state = states.getOrPut(player, ::State)
         val now = now()
         val cooldown = cooldown(player)
@@ -60,7 +68,7 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
         state.startedAt = now
         state.succeeded = false
         state.counterTarget = -1
-        animate(player, if (hasWeapon(player)) "parry_weapon_ready" else "parry_fist_ready")
+        animate(player, if (hasRiposteWeapon(player)) "parry_weapon_ready" else "parry_fist_ready")
     }
 
     private fun parryDamage(event: LivingIncomingDamageEvent) {
@@ -88,6 +96,7 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
         }
         if (!validDamage) return
 
+        val lethal = event.amount >= player.health + player.absorptionAmount
         event.isCanceled = true
         state.succeeded = true
         player.clearFire()
@@ -99,6 +108,7 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
             projectile.hurtMarked = true
         } else if (attacker != null && !isProjectile) {
             knockBack(attacker, player, config.parryKnockback)
+            finishers.credit(player, attacker, kick = false)
             if (config.kickCombo) {
                 state.counterTarget = attacker.id
                 state.counterUntil = time + config.kickComboWindowMs
@@ -116,10 +126,11 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
 
         val animation = when {
             isFall -> "parry_fall_damage"
-            hasWeapon(player) -> "parry_weapon"
+            hasRiposteWeapon(player) -> "parry_weapon"
             else -> "parry_fist"
         }
         animate(player, animation)
+        if (lethal) PacketDistributor.sendToPlayer(player, ParryAnimation(player.id, "lethal_outline"))
         player.playSound(if (isFall) SoundEvents.PLAYER_ATTACK_SWEEP else SoundEvents.SHIELD_BLOCK, 0.8f, 1f)
         player.serverLevel().sendParticles(ParticleTypes.FIREWORK, player.x, player.eyeY, player.z, 12, 0.25, 0.25, 0.25, 0.1)
     }
@@ -133,8 +144,9 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
         if (state.counterTarget != target.id || now() > state.counterUntil) return
 
         state.counterTarget = -1
+        finishers.credit(player, target, kick = true)
         knockBack(target, player, config.parryKnockback * config.kickComboKnockbackMultiplier)
-        animate(player, if (hasWeapon(player)) "weapon_kick_hit" else "kick_hit")
+        animate(player, if (hasRiposteWeapon(player)) "weapon_kick_hit" else "kick_hit")
         player.playSound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1f, 1f)
     }
 
@@ -165,15 +177,15 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
     private fun equipped(player: ServerPlayer, item: Item): Boolean =
         CuriosApi.getCuriosInventory(player).map { it.findFirstCurio(item).isPresent }.orElse(false)
 
-    private fun hasWeapon(player: ServerPlayer): Boolean = player.mainHandItem.item.let {
-        it is SwordItem || it is DiggerItem || it is TridentItem
-    }
-
     private fun animate(player: ServerPlayer, key: String) {
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, ParryAnimation(player.id, key))
     }
 
     private fun now(): Long = System.nanoTime() / 1_000_000
+}
+
+internal fun hasRiposteWeapon(player: ServerPlayer): Boolean = player.mainHandItem.item.let {
+    it is SwordItem || it is DiggerItem || it is TridentItem
 }
 
 internal object ParryRequest : CustomPacketPayload {

@@ -4,10 +4,9 @@ import me.fzzyhmstrs.fzzy_config.config.Config
 import me.fzzyhmstrs.fzzy_config.config.ConfigGroup
 import me.fzzyhmstrs.fzzy_config.config.ConfigGroup.Pop
 import me.fzzyhmstrs.fzzy_config.config.ConfigSection
-import nel.riposte.Riposte
-import net.minecraft.util.Identifier
+import nel.riposte.platform.configId
 
-class RiposteClientConfig : Config(Identifier.of(Riposte.MOD_ID, "client")) {
+class RiposteClientConfig : Config(configId("client")) {
     enum class ExecutionMode {
         KEYBIND, CAMERA
     }

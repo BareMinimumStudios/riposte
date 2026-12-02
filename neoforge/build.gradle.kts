@@ -11,6 +11,8 @@ kotlin {
     jvmToolchain(21)
     sourceSets.named("main") {
         kotlin.srcDir(rootProject.file("src/main/kotlin/nel/riposte/config"))
+        kotlin.srcDir(rootProject.file("src/main/kotlin/nel/riposte/finisher"))
+        kotlin.srcDir(rootProject.file("src/client/kotlin/nel/riposte/client/config"))
     }
 }
 
@@ -51,7 +53,9 @@ tasks.processResources {
     filesMatching("META-INF/neoforge.mods.toml") { expand("version" to project.version) }
     from(rootProject.file("src/main/resources")) {
         include("assets/riposte/icon.png", "assets/riposte/lang/**", "assets/riposte/models/item/**")
-        include("assets/riposte/player_animations/**")
+        include("assets/riposte/player_animations/**", "data/riposte/finishers/**")
+        include("assets/riposte/shaders/**", "assets/minecraft/shaders/program/lethal_outline.*")
+        include("assets/riposte/textures/gui/**", "assets/riposte/sounds/**", "assets/riposte/sounds.json")
         include("assets/riposte/textures/item/**", "data/riposte/recipe/**", "data/riposte/tags/item/**")
     }
 }
