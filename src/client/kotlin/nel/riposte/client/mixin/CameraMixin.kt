@@ -3,12 +3,8 @@ package nel.riposte.client.mixin
 import dev.kosmx.playerAnim.api.TransformType
 import dev.kosmx.playerAnim.core.util.Vec3f
 import dev.kosmx.playerAnim.api.layered.KeyframeAnimationPlayer
-import java.util.Random
-import kotlin.math.pow
-import kotlin.math.max
-import kotlin.math.sin
-import kotlin.math.cos
 import nel.riposte.FinisherData
+import nel.riposte.ParryCameraMotion
 import nel.riposte.ParryData
 import nel.riposte.client.RiposteClient
 import net.minecraft.client.MinecraftClient
@@ -58,58 +54,10 @@ abstract class CameraMixin {
         }
 
         val data = player as ParryData
-        val timeSince = System.currentTimeMillis() - data.successfulParryTimestamp
-        if (timeSince < 0L) return
-
-        var finalPitchOffset = 0f
-        var finalYawOffset = 0f
-
-        var forwardMove = 0f
-        var upMove = 0f
-        var rightMove = 0f
-
-        if (RiposteClient.CLIENT_CONFIG.cameraRecoil && timeSince < RiposteClient.CLIENT_CONFIG.recoilDurationMs) {
-            val progress: Float = timeSince.toFloat() / RiposteClient.CLIENT_CONFIG.recoilDurationMs
-            val ease = (1.0 - progress).pow(3.0).toFloat()
-
-            if (RiposteClient.lastParryWasFall) {
-                finalPitchOffset += RiposteClient.CLIENT_CONFIG.recoilIntensity * ease
-            } else {
-                val rand =
-                    Random(data.successfulParryTimestamp)
-                val angle = rand.nextDouble() * Math.PI * 2.0
-
-                val yawDir = cos(angle).toFloat()
-                val pitchDir = sin(angle).toFloat()
-
-                finalYawOffset += yawDir * RiposteClient.CLIENT_CONFIG.recoilIntensity * ease
-                finalPitchOffset += pitchDir * RiposteClient.CLIENT_CONFIG.recoilIntensity * ease
-            }
-        }
-
-        if (RiposteClient.CLIENT_CONFIG.cameraShake && timeSince < 250 && !RiposteClient.lastParryWasFall) {
-            val progress = timeSince.toFloat() / 250f
-            val fade = max(0.0f, 1.0f - progress)
-
-            val noiseX = (sin(timeSince * 0.1) * cos(timeSince * 0.05)).toFloat()
-            val noiseY = (cos(timeSince * 0.13) * sin(timeSince * 0.07)).toFloat()
-
-            finalPitchOffset += noiseX * RiposteClient.CLIENT_CONFIG.shakeIntensity * fade * 3.0f
-            finalYawOffset += noiseY * RiposteClient.CLIENT_CONFIG.shakeIntensity * fade * 3.0f
-
-            rightMove = noiseX * RiposteClient.CLIENT_CONFIG.cameraWalkAmplitude * fade
-            upMove = noiseY * RiposteClient.CLIENT_CONFIG.cameraWalkAmplitude * fade
-
-            forwardMove = -RiposteClient.CLIENT_CONFIG.cameraPushback * fade
-        }
-
-        if (RiposteClient.CLIENT_CONFIG.parryFallCameraFlow && RiposteClient.lastParryWasFall && timeSince < 1000) {
-            val progress = timeSince.toFloat() / 1000f
-            val ease = (1.0 - progress).pow(3.0).toFloat()
-            upMove -= 0.75f * ease
-        }
-
-        this.moveBy(forwardMove, upMove, rightMove)
-        this.setRotation(camera.yaw + finalYawOffset, camera.pitch + finalPitchOffset)
+        val offset = ParryCameraMotion.sample(
+            data.successfulParryTimestamp, System.currentTimeMillis(), RiposteClient.lastParryWasFall, config,
+        ) ?: return
+        moveBy(offset.z, offset.y, offset.x)
+        setRotation(camera.yaw + offset.yaw, camera.pitch + offset.pitch)
     }
 }

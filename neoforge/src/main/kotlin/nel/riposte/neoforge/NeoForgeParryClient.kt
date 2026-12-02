@@ -14,6 +14,7 @@ import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationRegistry
 import me.fzzyhmstrs.fzzy_config.api.ConfigApiJava
 import me.fzzyhmstrs.fzzy_config.api.RegisterType
 import nel.riposte.FinisherCameraTrack
+import nel.riposte.ParryCameraMotion
 import nel.riposte.FinisherCameraOffset
 import nel.riposte.client.config.RiposteClientConfig
 import net.minecraft.client.KeyMapping
@@ -36,7 +37,6 @@ import net.neoforged.neoforge.common.NeoForge
 import net.neoforged.neoforge.network.PacketDistributor
 import org.lwjgl.glfw.GLFW
 import kotlin.math.sin
-import kotlin.math.cos
 
 internal object NeoForgeParryClient {
     private val parryKey = KeyMapping("key.riposte.parry", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, "category.riposte.keys")
@@ -46,7 +46,6 @@ internal object NeoForgeParryClient {
     private val outlineId = ResourceLocation.fromNamespaceAndPath("riposte", "shaders/post/lethal_parry.json")
     private var promptId = -1
     private var flashUntil = 0L
-    private var recoilAt: Long? = null
     private var parryAt: Long? = null
     private var fallParry = false
     private var finisherCameraTrack: FinisherCameraTrack? = null
@@ -84,7 +83,6 @@ internal object NeoForgeParryClient {
             if (client.level == null || client.player == null) {
                 promptId = -1
                 flashUntil = 0L
-                recoilAt = null
                 parryAt = null
                 fallParry = false
                 finisherCameraTrack = null
@@ -123,29 +121,9 @@ internal object NeoForgeParryClient {
     fun cameraOffset(player: AbstractClientPlayer, partialTick: Float, firstPerson: Boolean): FinisherCameraOffset? {
         finisherCameraOffset(player, partialTick, firstPerson)?.let { return it }
 
-        val time = now()
-        val recoil = if (config.cameraRecoil) fade(recoilAt, config.recoilDurationMs, time) else 0f
-        val fall = if (config.parryFallCameraFlow && fallParry) fade(parryAt, 1000, time) else 0f
-        val shake = if (config.cameraShake && !fallParry) fade(recoilAt, 250, time) else 0f
-        if (recoil == 0f && fall == 0f && shake == 0f) return null
-
-        val angle = if (fallParry) Math.PI / 2 else java.util.Random(recoilAt ?: 0L).nextDouble() * Math.PI * 2
-        val strength = config.recoilIntensity * recoil * recoil * recoil
-        val elapsed = time - (recoilAt ?: time)
-        val noiseX = (sin(elapsed * 0.1) * cos(elapsed * 0.05)).toFloat() * shake
-        val noiseY = (cos(elapsed * 0.13) * sin(elapsed * 0.07)).toFloat() * shake
-        return FinisherCameraOffset(
-            sin(angle).toFloat() * strength + noiseX * config.shakeIntensity * 3f,
-            cos(angle).toFloat() * strength + noiseY * config.shakeIntensity * 3f,
-            noiseX * config.cameraWalkAmplitude,
-            noiseY * config.cameraWalkAmplitude - 0.75f * fall * fall * fall,
-            -config.cameraPushback * shake,
-        )
+        val start = parryAt ?: return null
+        return ParryCameraMotion.sample(start, now(), fallParry, config)
     }
-
-    private fun fade(start: Long?, duration: Int, time: Long): Float =
-        if (start == null || duration <= 0) 0f
-        else (1f - (time - start).toFloat() / duration).coerceIn(0f, 1f)
 
     fun shouldAlignFacing(player: AbstractClientPlayer): Boolean {
         val endTick = finisherEndTicks[player]
@@ -252,7 +230,6 @@ internal object NeoForgeParryClient {
                 "parry_weapon", "parry_fist", "parry_fall_damage" -> {
                     val time = now()
                     parryAt = time
-                    recoilAt = time
                     fallParry = packet.key == "parry_fall_damage"
                     if (!fallParry) flashUntil = time + config.screenFlashDurationMs
                 }
