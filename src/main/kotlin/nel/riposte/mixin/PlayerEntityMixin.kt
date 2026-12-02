@@ -417,9 +417,10 @@ abstract class PlayerEntityMixin : ParryData, FinisherData {
             riposteShulkerAttackSpeedTicks = config.accessories.shulkerHeadPlate.attackSpeedDurationTicks
         }
         applyParryKnockback(target, knockback, player.x - target.x, player.z - target.z)
-        val velocity = target.velocity
-        target.setVelocity(velocity.x, maxOf(velocity.y, 0.3), velocity.z)
-        target.velocityModified = true
+        if (knockback > 0.0 && config.enforceKnockback) {
+            val velocity = target.velocity
+            target.setVelocity(velocity.x, maxOf(velocity.y, 0.3), velocity.z)
+        }
         lastParriedEntityId = -1
         val world = player.world
         world.playSound(null, player.blockPos, Riposte.KICK_COMBO_SOUND, SoundCategory.PLAYERS, 1f,

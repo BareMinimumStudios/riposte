@@ -91,6 +91,7 @@ interface ParryData {
     }
 
     fun applyParryKnockback(target: LivingEntity, strength: Double, x: Double, z: Double) {
+        if (strength <= 0.0) return
         if (Riposte.CONFIG.enforceKnockback) {
             target.velocityModified = true
 

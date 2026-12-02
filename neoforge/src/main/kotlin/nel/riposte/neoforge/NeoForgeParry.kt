@@ -150,6 +150,7 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
     }
 
     private fun knockBack(target: LivingEntity, player: ServerPlayer, strength: Double) {
+        if (strength <= 0.0) return
         val x = player.x - target.x
         val z = player.z - target.z
         if (!config.enforceKnockback) {

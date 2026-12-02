@@ -272,8 +272,9 @@ abstract class LivingEntityMixin : HitstopData {
     @Unique
     private fun riposteKnockBack(data: ParryData, target: LivingEntity, source: LivingEntity, strength: Double) {
         data.applyParryKnockback(target, strength, source.x - target.x, source.z - target.z)
-        val velocity = target.velocity
-        target.setVelocity(velocity.x, maxOf(velocity.y, 0.3), velocity.z)
-        target.velocityModified = true
+        if (strength > 0.0 && Riposte.CONFIG.enforceKnockback) {
+            val velocity = target.velocity
+            target.setVelocity(velocity.x, maxOf(velocity.y, 0.3), velocity.z)
+        }
     }
 }
