@@ -69,7 +69,7 @@ tasks.withType<JavaCompile>().configureEach {
 }
 
 tasks.jar {
-    from("LICENSE") { rename { name -> name + "_riposte" } }
+    from("LICENSE", "LICENSE.upstream", "NOTICE.md")
 }
 
 publishing {

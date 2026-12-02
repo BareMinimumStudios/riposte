@@ -1,0 +1,62 @@
+name: Publish
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Publishing destination
+        required: true
+        type: choice
+        options: [github, modrinth, curseforge]
+
+concurrency:
+  group: riposte-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Validate release tag
+        id: release
+        shell: bash
+        run: |
+          version=$(sed -n 's/^mod_version=//p' gradle.properties | tr -d '\r')
+          if [[ "$GITHUB_REF" != "refs/tags/v$version" ]]; then
+            echo "::error::Select the release tag v$version."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Build release
+        run: bash ./gradlew clean build
+      - name: Publish Fabric release
+        uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075 # v3.3.1
+        with:
+          files: build/libs/riposte-${{ steps.release.outputs.version }}.jar
+          name: Riposte ${{ steps.release.outputs.version }}
+          version: ${{ steps.release.outputs.version }}
+          version-type: release
+          changelog-file: CHANGELOG.md
+          game-versions: '1.21.1'
+          loaders: fabric
+          java: '21'
+          github-tag: ${{ github.ref_name }}
+          github-token: ${{ inputs.target == 'github' && github.token || '' }}
+          modrinth-id: dMV6OgNj
+          modrinth-token: ${{ inputs.target == 'modrinth' && secrets.MODRINTH_TOKEN || '' }}
+          curseforge-id: '1567104'
+          curseforge-token: ${{ inputs.target == 'curseforge' && secrets.CURSEFORGE_TOKEN || '' }}
+          dependencies: |
+            fabric-api(required){modrinth:P7dR8mSH}{curseforge:306612}
+            fabric-language-kotlin(required){modrinth:fabric-language-kotlin}{curseforge:fabric-language-kotlin}
+            fzzy_config(required){modrinth:fzzy-config}{curseforge:fzzy-config}
+            trinkets(required){modrinth:trinkets}{curseforge:trinkets}
+            player-animator(required){modrinth:playeranimator}{curseforge:playeranimator}

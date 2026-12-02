@@ -8,10 +8,10 @@
 		"NelA470"
 	],
 	"contact": {
-		"homepage": "https://fabricmc.net/",
-		"sources": "https://github.com/IAmSomeoneLol/riposte"
+		"homepage": "https://github.com/BareMinimumStudios/riposte",
+		"sources": "https://github.com/BareMinimumStudios/riposte"
 	},
-	"license": "CC0-1.0",
+	"license": "BML-1.1",
 	"icon": "assets/riposte/icon.png",
 	"environment": "*",
 	"entrypoints": {
@@ -34,6 +34,7 @@
 		"minecraft": "~1.21.1",
 		"java": ">=21",
 		"fabric-api": "*",
+		"fabric-language-kotlin": ">=1.13.7+kotlin.2.2.21",
 		"fzzy_config": "*",
 		"player-animator": "*",
 		"trinkets": ">=3.9.0"
