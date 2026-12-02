@@ -13,6 +13,8 @@ import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationAccess
 import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationRegistry
 import me.fzzyhmstrs.fzzy_config.api.ConfigApiJava
 import me.fzzyhmstrs.fzzy_config.api.RegisterType
+import nel.riposte.FinisherCameraTrack
+import nel.riposte.FinisherCameraOffset
 import nel.riposte.client.config.RiposteClientConfig
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.gui.GuiGraphics
@@ -48,14 +50,7 @@ internal object NeoForgeParryClient {
     private var recoilAt: Long? = null
     private var parryAt: Long? = null
     private var fallParry = false
-    private var shakeAt: Long? = null
-    private var angleAt: Long? = null
-    private var movementAt: Long? = null
-    private var anglePitch = 0f
-    private var angleYaw = 0f
-    private var shakeAmount = 0f
-    private val movement = Vector3f()
-    private var trackFinisherHead = false
+    private var finisherCameraTrack: FinisherCameraTrack? = null
     private var outlineUntil = 0L
     private var outline: PostChain? = null
     private val layerId = ResourceLocation.fromNamespaceAndPath("riposte", "animation")
@@ -93,10 +88,7 @@ internal object NeoForgeParryClient {
                 recoilAt = null
                 parryAt = null
                 fallParry = false
-                shakeAt = null
-                angleAt = null
-                movementAt = null
-                trackFinisherHead = false
+                finisherCameraTrack = null
                 clearOutline(client)
             }
             if (outline != null && (!config.lethalParryShader || now() >= outlineUntil)) clearOutline(client)
@@ -122,6 +114,13 @@ internal object NeoForgeParryClient {
         val player = client.player ?: return
         if (event.camera.entity !== player) return
 
+        val offset = finisherCameraOffset(player, event.partialTick.toFloat(), !event.camera.isDetached)
+        if (offset != null) {
+            event.pitch += offset.pitch
+            event.yaw += offset.yaw
+            return
+        }
+
         val recoil = fade(recoilAt, config.recoilDurationMs)
         if (config.cameraRecoil && recoil > 0f) {
             val angle = if (fallParry) Math.PI / 2 else java.util.Random(recoilAt ?: 0L).nextDouble() * Math.PI * 2
@@ -133,31 +132,31 @@ internal object NeoForgeParryClient {
             val noise = recoilNoise()
             event.pitch += noise.x * config.shakeIntensity * noise.z * 3f
             event.yaw += noise.y * config.shakeIntensity * noise.z * 3f
-            val time = shakeAt?.let { (now() - it).toDouble() } ?: 0.0
-            val shake = shakeAmount * config.shakeIntensity * fade(shakeAt, 250)
-            event.pitch += (sin(time * 0.1) * shake).toFloat()
-            event.yaw += (cos(time * 0.13) * shake).toFloat()
-        }
-
-        val angle = fade(angleAt, 250)
-        event.pitch += anglePitch * angle
-        event.yaw += angleYaw * angle
-        if (!event.camera.isDetached && trackFinisherHead) {
-            val animation = firstPersonAnimation(player) ?: return
-            val rotation = animation.get3DTransform(
-                "head", TransformType.ROTATION, event.partialTick.toFloat(), Vec3f(0f, 0f, 0f)
-            )
-            event.pitch += Math.toDegrees(rotation.x.toDouble()).toFloat()
-            event.yaw += Math.toDegrees(rotation.y.toDouble()).toFloat()
         }
     }
 
-    fun cameraMovement(firstPerson: Boolean): Vector3f? {
-        val amount = if (firstPerson) fade(movementAt, 300) else 0f
+    private fun finisherCameraOffset(player: AbstractClientPlayer, partialTick: Float, firstPerson: Boolean): FinisherCameraOffset? {
+        val track = finisherCameraTrack ?: return null
+        val data = PlayerAnimationAccess.getPlayerAssociatedData(player).get(layerId) as? ModifierLayer<*> ?: return null
+        val playback = data.animation as? KeyframeAnimationPlayer ?: return null
+        if (!playback.isActive) return null
+        val head = if (firstPerson && track.trackHead) {
+            playback.get3DTransform("head", TransformType.ROTATION, partialTick, Vec3f(0f, 0f, 0f))
+        } else null
+        return track.sample(playback.currentTick + partialTick, firstPerson, config,
+            Math.toDegrees(head?.x?.toDouble() ?: 0.0).toFloat(),
+            Math.toDegrees(head?.y?.toDouble() ?: 0.0).toFloat())
+    }
+
+    fun cameraMovement(firstPerson: Boolean, partialTick: Float): Vector3f? {
+        val player = Minecraft.getInstance().player
+        val offset = player?.let { finisherCameraOffset(it, partialTick, firstPerson) }
+        if (offset != null) return Vector3f(offset.x, offset.y, offset.z)
+
         val fall = if (config.parryFallCameraFlow && fallParry) fade(parryAt, 1000) else 0f
         val noise = if (config.cameraShake) recoilNoise() else Vector3f()
-        if (amount <= 0f && fall <= 0f && noise.z <= 0f) return null
-        return Vector3f(movement).mul(amount).add(
+        if (fall <= 0f && noise.z <= 0f) return null
+        return Vector3f(
             noise.x * config.cameraWalkAmplitude * noise.z,
             noise.y * config.cameraWalkAmplitude * noise.z - 0.75f * fall * fall * fall,
             -config.cameraPushback * noise.z,
@@ -260,20 +259,7 @@ internal object NeoForgeParryClient {
             when (packet.key) {
                 "lethal_outline" -> { startOutline(client); return }
                 "finisher_flash" -> { flashUntil = now() + config.screenFlashDurationMs; return }
-                "finisher_camera_recoil" -> { recoilAt = now(); fallParry = false; return }
-                "finisher_camera_shake" -> { shakeAt = now(); shakeAmount = packet.amount; return }
-                "finisher_camera_pitch", "finisher_camera_yaw" -> {
-                    val remaining = fade(angleAt, 250)
-                    anglePitch = anglePitch * remaining + if (packet.key == "finisher_camera_pitch") packet.amount else 0f
-                    angleYaw = angleYaw * remaining + if (packet.key == "finisher_camera_yaw") packet.amount else 0f
-                    angleAt = now()
-                    return
-                }
-                "finisher_camera_move" -> {
-                    movement.mul(fade(movementAt, 300)).add(packet.x, packet.y, packet.z)
-                    movementAt = now()
-                    return
-                }
+
             }
         }
         if (player === client.player) {
@@ -283,7 +269,6 @@ internal object NeoForgeParryClient {
                     parryAt = time
                     recoilAt = time
                     fallParry = packet.key == "parry_fall_damage"
-                    shakeAt = null
                     if (!fallParry) flashUntil = time + config.screenFlashDurationMs
                 }
                 "weapon_kick_hit", "kick_hit" -> {
@@ -296,7 +281,7 @@ internal object NeoForgeParryClient {
         val animation = PlayerAnimationRegistry.getAnimation(id) as? KeyframeAnimation ?: return
         @Suppress("UNCHECKED_CAST")
         val layer = PlayerAnimationAccess.getPlayerAssociatedData(player).get(layerId) as? ModifierLayer<IAnimation> ?: return
-        if (player === client.player) trackFinisherHead = packet.amount == 1f
+        if (player === client.player) finisherCameraTrack = packet.cameraTrack
         val playback = KeyframeAnimationPlayer(animation)
         if (player === client.player && config.firstPersonAnimations) {
             playback.setFirstPersonMode(FirstPersonMode.THIRD_PERSON_MODEL)

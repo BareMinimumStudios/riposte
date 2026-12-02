@@ -2,6 +2,7 @@ package nel.riposte.neoforge
 
 import com.google.gson.Gson
 import nel.riposte.FinisherDefinition
+import nel.riposte.FinisherCameraTrack
 import nel.riposte.config.RiposteConfig
 import net.minecraft.core.particles.BlockParticleOption
 import net.minecraft.core.particles.ParticleTypes
@@ -100,7 +101,7 @@ internal class NeoForgeFinishers(private val config: RiposteConfig.Finishers) {
         state.active = Active(target, definition)
         updatePrompt(player, state, -1)
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(
-            player, ParryAnimation(player.id, animation, if (definition.disable_head_tracking) 0f else 1f)
+            player, ParryAnimation(player.id, animation, FinisherCameraTrack.from(definition))
         )
     }
 
@@ -199,11 +200,7 @@ internal class NeoForgeFinishers(private val config: RiposteConfig.Finishers) {
                 target.x + event.x_offset, target.y + target.bbHeight * 0.5 + event.y_offset, target.z + event.z_offset,
                 (if (event.count == 0) 25 else event.count).coerceIn(0, 256), 0.2, 0.2, 0.2, 0.15,
             )
-            "flash", "camera_recoil", "camera_shake", "camera_pitch", "camera_yaw", "camera_move" ->
-                PacketDistributor.sendToPlayer(
-                    player, ParryAnimation(player.id, "finisher_" + event.action, event.amount,
-                        event.x_offset, event.y_offset, event.z_offset)
-                )
+            "flash" -> PacketDistributor.sendToPlayer(player, ParryAnimation(player.id, "finisher_flash"))
         }
     }
 }

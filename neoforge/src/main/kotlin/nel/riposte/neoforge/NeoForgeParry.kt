@@ -1,5 +1,7 @@
 package nel.riposte.neoforge
 
+import nel.riposte.FinisherCameraTrack
+import nel.riposte.FinisherCameraCue
 import nel.riposte.config.RiposteConfig
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.network.RegistryFriendlyByteBuf
@@ -44,7 +46,7 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
         NeoForge.EVENT_BUS.addListener(::parryDamage)
         NeoForge.EVENT_BUS.addListener(::kickCombo)
         bus.addListener<RegisterPayloadHandlersEvent> { event ->
-            val registrar = event.registrar("2")
+            val registrar = event.registrar("3")
             registrar.playToServer(ParryRequest.TYPE, ParryRequest.CODEC) { _, context ->
                 context.enqueueWork { (context.player() as? ServerPlayer)?.let(::begin) }
             }
@@ -211,10 +213,7 @@ internal object ParryRequest : CustomPacketPayload {
 internal data class ParryAnimation(
     val entityId: Int,
     val key: String,
-    val amount: Float = 0f,
-    val x: Float = 0f,
-    val y: Float = 0f,
-    val z: Float = 0f,
+    val cameraTrack: FinisherCameraTrack? = null,
 ) : CustomPacketPayload {
     override fun type(): CustomPacketPayload.Type<ParryAnimation> = TYPE
 
@@ -224,15 +223,38 @@ internal data class ParryAnimation(
             { buffer, packet ->
                 buffer.writeVarInt(packet.entityId)
                 buffer.writeUtf(packet.key, 64)
-                buffer.writeFloat(packet.amount)
-                buffer.writeFloat(packet.x)
-                buffer.writeFloat(packet.y)
-                buffer.writeFloat(packet.z)
+                val track = packet.cameraTrack
+                buffer.writeBoolean(track != null)
+                if (track != null) {
+                    buffer.writeVarInt(track.duration)
+                    buffer.writeBoolean(track.trackHead)
+                    buffer.writeVarInt(track.cues.size)
+                    for (cue in track.cues) {
+                        buffer.writeVarInt(cue.tick)
+                        buffer.writeUtf(cue.action, 32)
+                        buffer.writeFloat(cue.amount)
+                        buffer.writeFloat(cue.x)
+                        buffer.writeFloat(cue.y)
+                        buffer.writeFloat(cue.z)
+                    }
+                }
             },
-            { buffer -> ParryAnimation(
-                buffer.readVarInt(), buffer.readUtf(64), buffer.readFloat(),
-                buffer.readFloat(), buffer.readFloat(), buffer.readFloat(),
-            ) },
+            { buffer ->
+                val entityId = buffer.readVarInt()
+                val key = buffer.readUtf(64)
+                val track = if (buffer.readBoolean()) {
+                    val duration = buffer.readVarInt()
+                    val trackHead = buffer.readBoolean()
+                    val count = buffer.readVarInt()
+                    require(duration > 0 && count in 0..FinisherCameraTrack.MAX_CUES)
+                    val cues = List(count) {
+                        FinisherCameraCue(buffer.readVarInt(), buffer.readUtf(32), buffer.readFloat(),
+                            buffer.readFloat(), buffer.readFloat(), buffer.readFloat())
+                    }
+                    FinisherCameraTrack(duration, trackHead, cues)
+                } else null
+                ParryAnimation(entityId, key, track)
+            },
         )
     }
 }

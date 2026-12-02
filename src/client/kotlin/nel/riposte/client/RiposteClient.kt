@@ -74,7 +74,6 @@ class RiposteClient : ClientModInitializer {
     private var finisherPromptTarget: LivingEntity? = null
     private var lethalOutline: PostEffectProcessor? = null
     private var lastFlashTick = -1
-    private var lastRecoilTick = -1
     private var wasCharging = false
     private var renderTopPadding = 0
     private var renderBottomPadding = 0
@@ -268,14 +267,9 @@ class RiposteClient : ClientModInitializer {
                         finisherFlashTimestamp = System.currentTimeMillis()
                         lastFlashTick = tick
                     }
-                    if (event.action == "camera_recoil" && tick != lastRecoilTick) {
-                        finisherRecoilTimestamp = System.currentTimeMillis()
-                        lastRecoilTick = tick
-                    }
                 }
             } else {
                 lastFlashTick = -1
-                lastRecoilTick = -1
             }
 
             val parry = player as ParryData
@@ -469,7 +463,6 @@ class RiposteClient : ClientModInitializer {
         @JvmField var lockedPitch = 0f
         @JvmField var wasExecuting = false
         @JvmField var finisherFlashTimestamp = 0L
-        @JvmField var finisherRecoilTimestamp = 0L
         @JvmField var currentParryAnimation = ""
 
         private val random = Random()
