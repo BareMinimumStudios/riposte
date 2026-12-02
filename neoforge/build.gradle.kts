@@ -40,6 +40,7 @@ neoForge {
 dependencies {
     implementation("thedarkcolour:kotlinforforge-neoforge:5.11.0")
     implementation("maven.modrinth:fzzy-config:0.7.7+fix1+1.21+neoforge")
+    implementation("maven.modrinth:gedNE4y2:HJZB6bmA")
     val curios = "top.theillusivec4.curios:curios-neoforge:9.6.1+1.21.1"
     compileOnly("$curios:api")
     runtimeOnly(curios)
@@ -50,6 +51,7 @@ tasks.processResources {
     filesMatching("META-INF/neoforge.mods.toml") { expand("version" to project.version) }
     from(rootProject.file("src/main/resources")) {
         include("assets/riposte/icon.png", "assets/riposte/lang/**", "assets/riposte/models/item/**")
+        include("assets/riposte/player_animations/**")
         include("assets/riposte/textures/item/**", "data/riposte/recipe/**", "data/riposte/tags/item/**")
     }
 }

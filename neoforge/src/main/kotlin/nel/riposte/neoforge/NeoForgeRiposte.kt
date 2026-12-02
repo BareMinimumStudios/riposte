@@ -7,6 +7,8 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Rarity
+import net.neoforged.api.distmarker.Dist
+import net.neoforged.fml.loading.FMLEnvironment
 import net.neoforged.bus.api.IEventBus
 import net.neoforged.fml.common.Mod
 import net.neoforged.neoforge.registries.DeferredRegister
@@ -19,6 +21,8 @@ class NeoForgeRiposte(bus: IEventBus) {
     init {
         config = ConfigApiJava.registerAndLoadConfig(::RiposteConfig)
         items.register(bus)
+        NeoForgeParry(config).register(bus)
+        if (FMLEnvironment.dist == Dist.CLIENT) NeoForgeParryClient.register(bus)
     }
 
     companion object {

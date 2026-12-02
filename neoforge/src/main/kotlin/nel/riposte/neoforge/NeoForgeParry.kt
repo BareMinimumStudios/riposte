@@ -1,0 +1,196 @@
+package nel.riposte.neoforge
+
+import nel.riposte.config.RiposteConfig
+import net.minecraft.core.particles.ParticleTypes
+import net.minecraft.network.RegistryFriendlyByteBuf
+import net.minecraft.network.codec.ByteBufCodecs
+import net.minecraft.network.codec.StreamCodec
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload
+import net.minecraft.resources.ResourceLocation
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.sounds.SoundEvents
+import net.minecraft.tags.DamageTypeTags
+import net.minecraft.world.damagesource.DamageTypes
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.projectile.Projectile
+import net.minecraft.world.item.DiggerItem
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.SwordItem
+import net.minecraft.world.item.TridentItem
+import net.neoforged.bus.api.IEventBus
+import net.neoforged.neoforge.common.NeoForge
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent
+import net.neoforged.neoforge.network.PacketDistributor
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent
+import top.theillusivec4.curios.api.CuriosApi
+import java.util.WeakHashMap
+
+internal class NeoForgeParry(private val config: RiposteConfig) {
+    private class State {
+        var startedAt = 0L
+        var succeeded = false
+        var counterTarget = -1
+        var counterUntil = 0L
+    }
+
+    private val states = WeakHashMap<ServerPlayer, State>()
+
+    fun register(bus: IEventBus) {
+        NeoForge.EVENT_BUS.addListener(::parryDamage)
+        NeoForge.EVENT_BUS.addListener(::kickCombo)
+        bus.addListener<RegisterPayloadHandlersEvent> { event ->
+            val registrar = event.registrar("1")
+            registrar.playToServer(ParryRequest.TYPE, ParryRequest.CODEC) { _, context ->
+                context.enqueueWork { (context.player() as? ServerPlayer)?.let(::begin) }
+            }
+            registrar.playToClient(ParryAnimation.TYPE, ParryAnimation.CODEC) { packet, context ->
+                context.enqueueWork { NeoForgeParryClient.animate(packet) }
+            }
+        }
+    }
+
+    private fun begin(player: ServerPlayer) {
+        if (!player.isAlive || player.isSpectator || (!config.allowParryWhileUsingItem && player.isUsingItem)) return
+        val state = states.getOrPut(player, ::State)
+        val now = now()
+        val cooldown = cooldown(player)
+        if (state.startedAt != 0L && now - state.startedAt < cooldown) return
+
+        state.startedAt = now
+        state.succeeded = false
+        state.counterTarget = -1
+        animate(player, if (hasWeapon(player)) "parry_weapon_ready" else "parry_fist_ready")
+    }
+
+    private fun parryDamage(event: LivingIncomingDamageEvent) {
+        val player = event.entity as? ServerPlayer ?: return
+        val state = states[player] ?: return
+        if (state.succeeded && !config.allowMultiParry) return
+        val bloodring = equipped(player, NeoForgeRiposte.bloodlustfulRing.get())
+        val window = config.parryWindowMs * if (bloodring) config.accessories.bloodlustfulRing.windowMultiplier else 1.0
+        val time = now()
+        if (time - state.startedAt > window) return
+
+        val source = event.source
+        val attacker = source.entity as? LivingEntity
+        val projectile = source.directEntity as? Projectile
+        val isFall = source.`is`(DamageTypes.FALL)
+        val isProjectile = source.`is`(DamageTypeTags.IS_PROJECTILE)
+        val voidGuard = equipped(player, NeoForgeRiposte.voidGuard.get())
+        val copperGuard = equipped(player, NeoForgeRiposte.copperGuard.get())
+        val ironGuard = equipped(player, NeoForgeRiposte.ironGuard.get())
+        val validDamage = when {
+            voidGuard -> true
+            isFall -> copperGuard || equipped(player, NeoForgeRiposte.leatherSock.get())
+            isProjectile -> ironGuard || copperGuard
+            else -> attacker != null && attacker === source.directEntity
+        }
+        if (!validDamage) return
+
+        event.isCanceled = true
+        state.succeeded = true
+        player.clearFire()
+        if (isProjectile && projectile != null && config.deflectProjectiles) {
+            val look = player.lookAngle
+            projectile.owner = player
+            projectile.setPos(player.eyePosition.add(look.scale(1.0)))
+            projectile.deltaMovement = look.scale(projectile.deltaMovement.length().coerceAtLeast(1.5))
+            projectile.hurtMarked = true
+        } else if (attacker != null && !isProjectile) {
+            knockBack(attacker, player, config.parryKnockback)
+            if (config.kickCombo) {
+                state.counterTarget = attacker.id
+                state.counterUntil = time + config.kickComboWindowMs
+            }
+        }
+
+        if (!isFall) {
+            player.invulnerableTime = when {
+                copperGuard -> config.accessories.copperGuard.invulnTimeTicks
+                voidGuard -> config.accessories.voidGuard.invulnTimeTicks
+                ironGuard -> config.accessories.ironGuard.invulnTimeTicks
+                else -> 10
+            }
+        }
+
+        val animation = when {
+            isFall -> "parry_fall_damage"
+            hasWeapon(player) -> "parry_weapon"
+            else -> "parry_fist"
+        }
+        animate(player, animation)
+        player.playSound(if (isFall) SoundEvents.PLAYER_ATTACK_SWEEP else SoundEvents.SHIELD_BLOCK, 0.8f, 1f)
+        player.serverLevel().sendParticles(ParticleTypes.FIREWORK, player.x, player.eyeY, player.z, 12, 0.25, 0.25, 0.25, 0.1)
+    }
+
+    private fun kickCombo(event: LivingDamageEvent.Post) {
+        if (!config.kickCombo || event.newDamage <= 0f) return
+        val player = event.source.entity as? ServerPlayer ?: return
+        if (event.source.directEntity !== player) return
+        val state = states[player] ?: return
+        val target = event.entity
+        if (state.counterTarget != target.id || now() > state.counterUntil) return
+
+        state.counterTarget = -1
+        knockBack(target, player, config.parryKnockback * config.kickComboKnockbackMultiplier)
+        animate(player, if (hasWeapon(player)) "weapon_kick_hit" else "kick_hit")
+        player.playSound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1f, 1f)
+    }
+
+    private fun knockBack(target: LivingEntity, player: ServerPlayer, strength: Double) {
+        val x = player.x - target.x
+        val z = player.z - target.z
+        if (!config.enforceKnockback) {
+            target.knockback(strength, x, z)
+            return
+        }
+        val direction = net.minecraft.world.phys.Vec3(x, 0.0, z).normalize().scale(strength)
+        val current = target.deltaMovement
+        val vertical = if (target.onGround()) minOf(0.4, current.y / 2.0 + strength) else current.y
+        target.setDeltaMovement(current.x / 2.0 - direction.x, vertical, current.z / 2.0 - direction.z)
+        target.hurtMarked = true
+    }
+
+    private fun cooldown(player: ServerPlayer): Long {
+        val accessories = config.accessories
+        var rate = 1.0
+        if (equipped(player, NeoForgeRiposte.ironGuard.get())) rate += accessories.ironGuard.rechargeRate
+        if (equipped(player, NeoForgeRiposte.voidGuard.get())) rate += accessories.voidGuard.rechargeRate
+        if (equipped(player, NeoForgeRiposte.copperGuard.get())) rate += accessories.copperGuard.rechargeRate
+        if (equipped(player, NeoForgeRiposte.neuralLink.get())) rate *= accessories.neuralLink.rechargeMultiplier
+        return (config.parryCooldownMs / rate.coerceAtLeast(0.01)).toLong()
+    }
+
+    private fun equipped(player: ServerPlayer, item: Item): Boolean =
+        CuriosApi.getCuriosInventory(player).map { it.findFirstCurio(item).isPresent }.orElse(false)
+
+    private fun hasWeapon(player: ServerPlayer): Boolean = player.mainHandItem.item.let {
+        it is SwordItem || it is DiggerItem || it is TridentItem
+    }
+
+    private fun animate(player: ServerPlayer, key: String) {
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, ParryAnimation(player.id, key))
+    }
+
+    private fun now(): Long = System.nanoTime() / 1_000_000
+}
+
+internal object ParryRequest : CustomPacketPayload {
+    val TYPE = CustomPacketPayload.Type<ParryRequest>(ResourceLocation.fromNamespaceAndPath("riposte", "parry_sync"))
+    val CODEC: StreamCodec<RegistryFriendlyByteBuf, ParryRequest> = StreamCodec.unit(this)
+    override fun type(): CustomPacketPayload.Type<ParryRequest> = TYPE
+}
+
+internal data class ParryAnimation(val entityId: Int, val key: String) : CustomPacketPayload {
+    override fun type(): CustomPacketPayload.Type<ParryAnimation> = TYPE
+
+    companion object {
+        val TYPE = CustomPacketPayload.Type<ParryAnimation>(ResourceLocation.fromNamespaceAndPath("riposte", "parry_animation"))
+        val CODEC: StreamCodec<RegistryFriendlyByteBuf, ParryAnimation> = StreamCodec.composite(
+            ByteBufCodecs.VAR_INT, ParryAnimation::entityId,
+            ByteBufCodecs.stringUtf8(64), ParryAnimation::key,
+            ::ParryAnimation,
+        )
+    }
+}
