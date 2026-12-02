@@ -15,8 +15,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo
 abstract class FinisherCameraMixin {
     @Shadow protected abstract fun move(forward: Float, up: Float, right: Float)
 
+    @Shadow protected abstract fun setRotation(yaw: Float, pitch: Float, roll: Float)
+
     @Inject(method = ["setup"], at = [At("TAIL")])
-    private fun riposteMoveFinisherCamera(
+    private fun riposteApplyCameraOffset(
         level: BlockGetter,
         entity: Entity,
         thirdPerson: Boolean,
@@ -24,8 +26,11 @@ abstract class FinisherCameraMixin {
         partialTick: Float,
         callback: CallbackInfo,
     ) {
-        if (entity !== Minecraft.getInstance().player) return
-        val movement = NeoForgeParryClient.cameraMovement(!thirdPerson, partialTick)
-        if (movement != null) move(movement.z, movement.y, movement.x)
+        val player = Minecraft.getInstance().player ?: return
+        if (entity !== player) return
+        val offset = NeoForgeParryClient.cameraOffset(player, partialTick, !thirdPerson) ?: return
+        val camera = this as Any as Camera
+        move(offset.z, offset.y, offset.x)
+        setRotation(camera.yRot + offset.yaw, camera.xRot + offset.pitch, camera.roll)
     }
 }

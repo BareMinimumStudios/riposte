@@ -35,7 +35,6 @@ import net.neoforged.neoforge.client.event.ViewportEvent
 import net.neoforged.neoforge.common.NeoForge
 import net.neoforged.neoforge.network.PacketDistributor
 import org.lwjgl.glfw.GLFW
-import org.joml.Vector3f
 import kotlin.math.sin
 import kotlin.math.cos
 
@@ -67,7 +66,6 @@ internal object NeoForgeParryClient {
             }
         }
         NeoForge.EVENT_BUS.addListener(::drawFinisherPrompt)
-        NeoForge.EVENT_BUS.addListener(::applyCameraAngles)
         NeoForge.EVENT_BUS.addListener<ViewportEvent.ComputeFov> { event ->
             if (!config.fovChange || !event.usedConfiguredFov() || event.camera.entity !== Minecraft.getInstance().player) {
                 return@addListener
@@ -109,32 +107,6 @@ internal object NeoForgeParryClient {
         }
     }
 
-    private fun applyCameraAngles(event: ViewportEvent.ComputeCameraAngles) {
-        val client = Minecraft.getInstance()
-        val player = client.player ?: return
-        if (event.camera.entity !== player) return
-
-        val offset = finisherCameraOffset(player, event.partialTick.toFloat(), !event.camera.isDetached)
-        if (offset != null) {
-            event.pitch += offset.pitch
-            event.yaw += offset.yaw
-            return
-        }
-
-        val recoil = fade(recoilAt, config.recoilDurationMs)
-        if (config.cameraRecoil && recoil > 0f) {
-            val angle = if (fallParry) Math.PI / 2 else java.util.Random(recoilAt ?: 0L).nextDouble() * Math.PI * 2
-            val strength = config.recoilIntensity * recoil * recoil * recoil
-            event.pitch += sin(angle).toFloat() * strength
-            event.yaw += cos(angle).toFloat() * strength
-        }
-        if (config.cameraShake) {
-            val noise = recoilNoise()
-            event.pitch += noise.x * config.shakeIntensity * noise.z * 3f
-            event.yaw += noise.y * config.shakeIntensity * noise.z * 3f
-        }
-    }
-
     private fun finisherCameraOffset(player: AbstractClientPlayer, partialTick: Float, firstPerson: Boolean): FinisherCameraOffset? {
         val track = finisherCameraTrack ?: return null
         val data = PlayerAnimationAccess.getPlayerAssociatedData(player).get(layerId) as? ModifierLayer<*> ?: return null
@@ -148,33 +120,32 @@ internal object NeoForgeParryClient {
             Math.toDegrees(head?.y?.toDouble() ?: 0.0).toFloat())
     }
 
-    fun cameraMovement(firstPerson: Boolean, partialTick: Float): Vector3f? {
-        val player = Minecraft.getInstance().player
-        val offset = player?.let { finisherCameraOffset(it, partialTick, firstPerson) }
-        if (offset != null) return Vector3f(offset.x, offset.y, offset.z)
+    fun cameraOffset(player: AbstractClientPlayer, partialTick: Float, firstPerson: Boolean): FinisherCameraOffset? {
+        finisherCameraOffset(player, partialTick, firstPerson)?.let { return it }
 
-        val fall = if (config.parryFallCameraFlow && fallParry) fade(parryAt, 1000) else 0f
-        val noise = if (config.cameraShake) recoilNoise() else Vector3f()
-        if (fall <= 0f && noise.z <= 0f) return null
-        return Vector3f(
-            noise.x * config.cameraWalkAmplitude * noise.z,
-            noise.y * config.cameraWalkAmplitude * noise.z - 0.75f * fall * fall * fall,
-            -config.cameraPushback * noise.z,
+        val time = now()
+        val recoil = if (config.cameraRecoil) fade(recoilAt, config.recoilDurationMs, time) else 0f
+        val fall = if (config.parryFallCameraFlow && fallParry) fade(parryAt, 1000, time) else 0f
+        val shake = if (config.cameraShake && !fallParry) fade(recoilAt, 250, time) else 0f
+        if (recoil == 0f && fall == 0f && shake == 0f) return null
+
+        val angle = if (fallParry) Math.PI / 2 else java.util.Random(recoilAt ?: 0L).nextDouble() * Math.PI * 2
+        val strength = config.recoilIntensity * recoil * recoil * recoil
+        val elapsed = time - (recoilAt ?: time)
+        val noiseX = (sin(elapsed * 0.1) * cos(elapsed * 0.05)).toFloat() * shake
+        val noiseY = (cos(elapsed * 0.13) * sin(elapsed * 0.07)).toFloat() * shake
+        return FinisherCameraOffset(
+            sin(angle).toFloat() * strength + noiseX * config.shakeIntensity * 3f,
+            cos(angle).toFloat() * strength + noiseY * config.shakeIntensity * 3f,
+            noiseX * config.cameraWalkAmplitude,
+            noiseY * config.cameraWalkAmplitude - 0.75f * fall * fall * fall,
+            -config.cameraPushback * shake,
         )
     }
 
-    private fun recoilNoise(): Vector3f {
-        val start = recoilAt ?: return Vector3f()
-        val elapsed = now() - start
-        if (fallParry || elapsed !in 0L until 250L) return Vector3f()
-        val x = (sin(elapsed * 0.1) * cos(elapsed * 0.05)).toFloat()
-        val y = (cos(elapsed * 0.13) * sin(elapsed * 0.07)).toFloat()
-        return Vector3f(x, y, fade(start, 250))
-    }
-
-    private fun fade(start: Long?, duration: Int): Float =
+    private fun fade(start: Long?, duration: Int, time: Long): Float =
         if (start == null || duration <= 0) 0f
-        else (1f - (now() - start).toFloat() / duration).coerceIn(0f, 1f)
+        else (1f - (time - start).toFloat() / duration).coerceIn(0f, 1f)
 
     fun firstPersonAnimation(player: AbstractClientPlayer): IAnimation? {
         if (!config.firstPersonAnimations) return null
