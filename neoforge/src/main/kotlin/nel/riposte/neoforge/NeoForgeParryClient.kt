@@ -36,7 +36,6 @@ import net.neoforged.neoforge.client.event.ViewportEvent
 import net.neoforged.neoforge.common.NeoForge
 import net.neoforged.neoforge.network.PacketDistributor
 import org.lwjgl.glfw.GLFW
-import kotlin.math.sin
 
 internal object NeoForgeParryClient {
     private val parryKey = KeyMapping("key.riposte.parry", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, "category.riposte.keys")
@@ -67,16 +66,12 @@ internal object NeoForgeParryClient {
         }
         NeoForge.EVENT_BUS.addListener(::drawFinisherPrompt)
         NeoForge.EVENT_BUS.addListener<ViewportEvent.ComputeFov> { event ->
-            if (!config.fovChange || event.camera.entity !== Minecraft.getInstance().player) {
+            if (event.camera.entity !== Minecraft.getInstance().player) {
                 return@addListener
             }
             val start = parryAt ?: return@addListener
-            val elapsed = now() - start
-            val duration = config.fovDurationMs
-            if (elapsed !in 0L until duration.toLong()) return@addListener
-            val strength = if (elapsed <= 40L) sin(elapsed / 40.0 * (Math.PI / 2))
-                else (1.0 - (elapsed - 40.0) / (duration - 40.0)).let { it * it * it }
-            event.fov += config.fovZoom * strength
+            val offset = ParryCameraMotion.fovOffset(now() - start, config) ?: return@addListener
+            event.fov += offset
         }
         NeoForge.EVENT_BUS.addListener<ClientTickEvent.Post> {
             val client = Minecraft.getInstance()

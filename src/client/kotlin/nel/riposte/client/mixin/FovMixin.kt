@@ -1,6 +1,6 @@
 package nel.riposte.client.mixin
 
-import kotlin.math.pow
+import nel.riposte.ParryCameraMotion
 import nel.riposte.ParryData
 import nel.riposte.client.RiposteClient
 import net.minecraft.client.MinecraftClient
@@ -28,25 +28,8 @@ abstract class FovMixin {
         val player = client.player ?: return
         if (camera?.focusedEntity !== player) return
 
-        if (RiposteClient.CLIENT_CONFIG.fovChange) {
-            val data: ParryData = player as ParryData
-            val timeSince: kotlin.Long = java.lang.System.currentTimeMillis() - data.successfulParryTimestamp
-            val totalDuration: Int = RiposteClient.CLIENT_CONFIG.fovDurationMs
-
-            if (timeSince in 0L until totalDuration.toLong()) {
-                val intensity: Float
-                val snapTime = 40.0f
-
-                if (timeSince <= snapTime) {
-                    intensity = kotlin.math.sin((timeSince / snapTime) * (java.lang.Math.PI / 2.0)).toFloat()
-                } else {
-                    val progress = (timeSince - snapTime) / (totalDuration - snapTime)
-                    intensity = (1.0f - progress).toDouble().pow(3.0).toFloat()
-                }
-
-                val currentFov: kotlin.Double = cir.getReturnValue()!!
-                cir.setReturnValue(currentFov + (RiposteClient.CLIENT_CONFIG.fovZoom * intensity))
-            }
-        }
+        val elapsed = System.currentTimeMillis() - (player as ParryData).successfulParryTimestamp
+        val offset = ParryCameraMotion.fovOffset(elapsed, RiposteClient.CLIENT_CONFIG) ?: return
+        cir.returnValue = cir.returnValue!! + offset
     }
 }

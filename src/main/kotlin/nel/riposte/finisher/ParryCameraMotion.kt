@@ -7,6 +7,20 @@ import kotlin.math.pow
 import kotlin.math.sin
 
 object ParryCameraMotion {
+    fun fovOffset(elapsed: Long, config: RiposteClientConfig): Double? {
+        val duration = config.fovDurationMs
+        if (!config.fovChange || elapsed !in 0L until duration.toLong()) return null
+
+        val snap = 40f
+        val intensity = if (elapsed <= snap) {
+            sin(elapsed / snap * (Math.PI / 2.0)).toFloat()
+        } else {
+            val progress = (elapsed - snap) / (duration - snap)
+            (1f - progress).toDouble().pow(3).toFloat()
+        }
+        return config.fovZoom * intensity
+    }
+
     fun sample(start: Long, now: Long, fall: Boolean, config: RiposteClientConfig): FinisherCameraOffset? {
         val elapsed = now - start
         if (elapsed < 0) return null
