@@ -11,7 +11,7 @@
     "L": { "item": "minecraft:leather" }
   },
   "result": {
-    "item": "riposte:leather_sock",
+    "id": "riposte:leather_sock",
     "count": 1
   }
 }

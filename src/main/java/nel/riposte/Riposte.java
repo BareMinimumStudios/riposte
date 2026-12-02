@@ -242,9 +242,7 @@ public class Riposte implements ModInitializer {
 
 					net.minecraft.entity.Entity targetRaw = player.getWorld().getEntityById(targetId);
 					if (!(targetRaw instanceof net.minecraft.entity.LivingEntity target)) return;
-
-					String targetEntityId = net.minecraft.registry.Registries.ENTITY_TYPE.getId(target.getType()).toString();
-					if (!CONFIG.addons.finishers.isFinisherAllowedFor(targetEntityId)) return;
+						if (!FinisherEligibility.canTarget(player, target)) return;
 
 					ItemStack stack = player.getMainHandStack();
 					boolean hasWeapon = stack.getItem() instanceof SwordItem || stack.getItem() instanceof MiningToolItem || stack.getItem() instanceof TridentItem;
@@ -255,7 +253,7 @@ public class Riposte implements ModInitializer {
 					boolean canExecute = false;
 
 					if (CONFIG.addons.finishers.finisherMode == RiposteConfig.FinisherMode.GAUGE_METER) {
-						if (finisherData.getFinisherGauge(targetId) >= 99.0f) {
+						if (finisherData.getFinisherGauge(targetId) >= FinisherEligibility.REQUIRED_GAUGE) {
 							finisherData.consumeFinisherGauge(targetId, 100f);
 							canExecute = true;
 						}
