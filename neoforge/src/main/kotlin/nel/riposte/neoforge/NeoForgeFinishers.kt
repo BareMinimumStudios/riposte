@@ -99,7 +99,9 @@ internal class NeoForgeFinishers(private val config: RiposteConfig.Finishers) {
         state.charges.remove(target)
         state.active = Active(target, definition)
         updatePrompt(player, state, -1)
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, ParryAnimation(player.id, animation))
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(
+            player, ParryAnimation(player.id, animation, if (definition.disable_head_tracking) 0f else 1f)
+        )
     }
 
     private fun tick(player: ServerPlayer) {
@@ -197,8 +199,11 @@ internal class NeoForgeFinishers(private val config: RiposteConfig.Finishers) {
                 target.x + event.x_offset, target.y + target.bbHeight * 0.5 + event.y_offset, target.z + event.z_offset,
                 (if (event.count == 0) 25 else event.count).coerceIn(0, 256), 0.2, 0.2, 0.2, 0.15,
             )
-            "flash", "camera_recoil", "camera_shake", "camera_move" ->
-                PacketDistributor.sendToPlayer(player, ParryAnimation(player.id, "finisher_" + event.action))
+            "flash", "camera_recoil", "camera_shake", "camera_pitch", "camera_yaw", "camera_move" ->
+                PacketDistributor.sendToPlayer(
+                    player, ParryAnimation(player.id, "finisher_" + event.action, event.amount,
+                        event.x_offset, event.y_offset, event.z_offset)
+                )
         }
     }
 }

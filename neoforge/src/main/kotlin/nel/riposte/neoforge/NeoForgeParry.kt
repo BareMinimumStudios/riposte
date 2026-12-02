@@ -3,7 +3,6 @@ package nel.riposte.neoforge
 import nel.riposte.config.RiposteConfig
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.network.RegistryFriendlyByteBuf
-import net.minecraft.network.codec.ByteBufCodecs
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import net.minecraft.resources.ResourceLocation
@@ -42,7 +41,7 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
         NeoForge.EVENT_BUS.addListener(::parryDamage)
         NeoForge.EVENT_BUS.addListener(::kickCombo)
         bus.addListener<RegisterPayloadHandlersEvent> { event ->
-            val registrar = event.registrar("1")
+            val registrar = event.registrar("2")
             registrar.playToServer(ParryRequest.TYPE, ParryRequest.CODEC) { _, context ->
                 context.enqueueWork { (context.player() as? ServerPlayer)?.let(::begin) }
             }
@@ -194,15 +193,31 @@ internal object ParryRequest : CustomPacketPayload {
     override fun type(): CustomPacketPayload.Type<ParryRequest> = TYPE
 }
 
-internal data class ParryAnimation(val entityId: Int, val key: String) : CustomPacketPayload {
+internal data class ParryAnimation(
+    val entityId: Int,
+    val key: String,
+    val amount: Float = 0f,
+    val x: Float = 0f,
+    val y: Float = 0f,
+    val z: Float = 0f,
+) : CustomPacketPayload {
     override fun type(): CustomPacketPayload.Type<ParryAnimation> = TYPE
 
     companion object {
         val TYPE = CustomPacketPayload.Type<ParryAnimation>(ResourceLocation.fromNamespaceAndPath("riposte", "parry_animation"))
-        val CODEC: StreamCodec<RegistryFriendlyByteBuf, ParryAnimation> = StreamCodec.composite(
-            ByteBufCodecs.VAR_INT, ParryAnimation::entityId,
-            ByteBufCodecs.stringUtf8(64), ParryAnimation::key,
-            ::ParryAnimation,
+        val CODEC: StreamCodec<RegistryFriendlyByteBuf, ParryAnimation> = StreamCodec.of(
+            { buffer, packet ->
+                buffer.writeVarInt(packet.entityId)
+                buffer.writeUtf(packet.key, 64)
+                buffer.writeFloat(packet.amount)
+                buffer.writeFloat(packet.x)
+                buffer.writeFloat(packet.y)
+                buffer.writeFloat(packet.z)
+            },
+            { buffer -> ParryAnimation(
+                buffer.readVarInt(), buffer.readUtf(64), buffer.readFloat(),
+                buffer.readFloat(), buffer.readFloat(), buffer.readFloat(),
+            ) },
         )
     }
 }
