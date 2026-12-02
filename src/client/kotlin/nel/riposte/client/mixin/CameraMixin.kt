@@ -9,9 +9,6 @@ import kotlin.math.max
 import kotlin.math.sin
 import kotlin.math.cos
 import nel.riposte.FinisherData
-import nel.riposte.FinisherCameraTrack
-import nel.riposte.FinisherDefinition
-import nel.riposte.FinisherLoader
 import nel.riposte.ParryData
 import nel.riposte.client.RiposteClient
 import net.minecraft.client.MinecraftClient
@@ -20,7 +17,6 @@ import net.minecraft.entity.Entity
 import net.minecraft.world.BlockView
 import org.spongepowered.asm.mixin.Mixin
 import org.spongepowered.asm.mixin.Shadow
-import org.spongepowered.asm.mixin.Unique
 import org.spongepowered.asm.mixin.injection.At
 import org.spongepowered.asm.mixin.injection.Inject
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo
@@ -32,9 +28,6 @@ abstract class CameraMixin {
 
     @Shadow
     protected abstract fun setRotation(yaw: Float, pitch: Float)
-
-    @Unique private var riposteCameraDefinition: FinisherDefinition? = null
-    @Unique private var riposteCameraTrack: FinisherCameraTrack? = null
 
     @Inject(method = ["update"], at = [At("TAIL")])
     private fun `riposte$applyEssenceOfParryCamera`(
@@ -51,12 +44,7 @@ abstract class CameraMixin {
         val config = RiposteClient.CLIENT_CONFIG
         val finisher = player as FinisherData
         val playback = RiposteClient.getAnimationContainer(player)?.animation as? KeyframeAnimationPlayer
-        val definition = if (finisher.isExecutingFinisher) FinisherLoader.getFinisherById(finisher.activeFinisherId) else null
-        if (definition !== riposteCameraDefinition) {
-            riposteCameraDefinition = definition
-            riposteCameraTrack = definition?.let(FinisherCameraTrack::from)
-        }
-        val track = riposteCameraTrack
+        val track = finisher.finisherCameraTrack
         if (track != null && playback?.isActive == true) {
             val head = if (!thirdPerson && track.trackHead) {
                 playback.get3DTransform("head", TransformType.ROTATION, tickDelta, Vec3f(0f, 0f, 0f))

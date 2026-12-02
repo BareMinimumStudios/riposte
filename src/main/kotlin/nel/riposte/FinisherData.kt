@@ -6,7 +6,9 @@ interface FinisherData {
     val finisherTick: Int
     var activeFinisherId: String?
 
-    fun startFinisher(targetId: Int, finisherId: String?)
+    val finisherCameraTrack: FinisherCameraTrack?
+
+    fun startFinisher(targetId: Int, finisherId: String?, cameraTrack: FinisherCameraTrack? = null)
     fun cancelFinisher()
 
     var postFinisherInvuln: Int

@@ -13,8 +13,6 @@ kotlin {
     sourceSets.named("main") {
         kotlin.srcDir(rootProject.file("src/main/kotlin/nel/riposte/config"))
         kotlin.srcDir(rootProject.file("src/main/kotlin/nel/riposte/finisher"))
-        kotlin.srcDir(rootProject.file("src/client/kotlin/nel/riposte/client/config"))
-        kotlin.srcDir(rootProject.file("src/client/kotlin/nel/riposte/client/camera"))
     }
 }
 

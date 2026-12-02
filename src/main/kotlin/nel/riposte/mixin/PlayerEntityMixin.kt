@@ -4,6 +4,7 @@ import java.util.HashMap
 import java.util.HashSet
 import nel.riposte.FinisherData
 import nel.riposte.FinisherDefinition
+import nel.riposte.FinisherCameraTrack
 import nel.riposte.FinisherLoader
 import nel.riposte.ParryData
 import nel.riposte.Riposte
@@ -135,16 +136,27 @@ abstract class PlayerEntityMixin : ParryData, FinisherData {
         if (amount < Riposte.CONFIG.addons.finishers.finisherParryCountMax) riposteParryReady.remove(targetId)
     }
 
-    override fun startFinisher(targetId: Int, finisherId: String?) {
+    @Unique private var riposteFinisherCameraTrack: FinisherCameraTrack? = null
+    override val finisherCameraTrack: FinisherCameraTrack? get() = riposteFinisherCameraTrack
+
+    override fun startFinisher(targetId: Int, finisherId: String?, cameraTrack: FinisherCameraTrack?) {
         val player = this as Any as PlayerEntity
+        val definition = if (!player.world.isClient) FinisherLoader.getFinisherById(finisherId) ?: return else null
+        riposteFinisherCameraTrack = cameraTrack
         riposteExecutingFinisher = true
         riposteFinisherTargetId = targetId
         riposteFinisherTick = 0
         activeFinisherId = finisherId
-        if (!player.world.isClient && finisherId != null) {
-            val packet = RipostePayloads.StartFinisherAnimPayload(player.uuid, targetId, finisherId)
-            for (tracker in PlayerLookup.tracking(player)) ServerPlayNetworking.send(tracker, packet)
-            if (player is ServerPlayerEntity) ServerPlayNetworking.send(player, packet)
+        if (definition != null && finisherId != null) {
+            val packet = RipostePayloads.StartFinisherAnimPayload(
+                player.uuid, targetId, finisherId, requireNotNull(definition.animation_id), FinisherCameraTrack.from(definition),
+            )
+            for (tracker in PlayerLookup.tracking(player)) {
+                if (ServerPlayNetworking.canSend(tracker, packet.id)) ServerPlayNetworking.send(tracker, packet)
+            }
+            if (player is ServerPlayerEntity && ServerPlayNetworking.canSend(player, packet.id)) {
+                ServerPlayNetworking.send(player, packet)
+            }
         }
     }
 
@@ -153,6 +165,7 @@ abstract class PlayerEntityMixin : ParryData, FinisherData {
         riposteExecutingFinisher = false
         riposteFinisherTick = 0
         activeFinisherId = ""
+        riposteFinisherCameraTrack = null
     }
 
     @Inject(method = ["tick"], at = [At("HEAD")])
@@ -180,8 +193,9 @@ abstract class PlayerEntityMixin : ParryData, FinisherData {
         }
         if (!isExecutingFinisher) return
         riposteFinisherTick++
-        val definition = FinisherLoader.getFinisherById(activeFinisherId)
-        if (definition == null) {
+        val definition = if (player.world.isClient) null else FinisherLoader.getFinisherById(activeFinisherId)
+        val duration = definition?.total_duration_ticks ?: finisherCameraTrack?.duration
+        if (duration == null) {
             cancelFinisher()
             return
         }
@@ -208,7 +222,7 @@ abstract class PlayerEntityMixin : ParryData, FinisherData {
                 target.bodyYaw = yaw
                 target.addStatusEffect(StatusEffectInstance(StatusEffects.SLOWNESS, 10, 255, false, false, false))
                 target.addStatusEffect(StatusEffectInstance(StatusEffects.WEAKNESS, 10, 255, false, false, false))
-                for (event in definition.timeline.orEmpty()) {
+                for (event in definition?.timeline.orEmpty()) {
                     if (event.tick == finisherTick) riposteApplyTimeline(player, target, event, config)
                 }
             }
@@ -216,7 +230,7 @@ abstract class PlayerEntityMixin : ParryData, FinisherData {
             cancelFinisher()
         }
 
-        if (finisherTick >= definition.total_duration_ticks) cancelFinisher()
+        if (finisherTick >= duration) cancelFinisher()
     }
 
     @Unique
@@ -264,6 +278,9 @@ abstract class PlayerEntityMixin : ParryData, FinisherData {
     ) {
         val world = player.world
         when (event.action) {
+            "flash" -> if (player is ServerPlayerEntity && ServerPlayNetworking.canSend(player, RipostePayloads.FinisherFlashPayload.ID)) {
+                ServerPlayNetworking.send(player, RipostePayloads.FinisherFlashPayload())
+            }
             "sound" -> {
                 val values = event.values
                 val soundId = if (!values.isNullOrEmpty()) values[world.random.nextInt(values.size)] else event.value
@@ -382,8 +399,12 @@ abstract class PlayerEntityMixin : ParryData, FinisherData {
             val packet = RipostePayloads.ParryVfxPayload(
                 player.x + look.x * 1.2, player.eyeY + look.y * 1.2 - 0.2, player.z + look.z * 1.2, player.yaw, weapon, speed > 2.0,
             )
-            for (tracker in PlayerLookup.tracking(player)) ServerPlayNetworking.send(tracker, packet)
-            if (player is ServerPlayerEntity) ServerPlayNetworking.send(player, packet)
+            for (tracker in PlayerLookup.tracking(player)) {
+                if (ServerPlayNetworking.canSend(tracker, packet.id)) ServerPlayNetworking.send(tracker, packet)
+            }
+            if (player is ServerPlayerEntity && ServerPlayNetworking.canSend(player, packet.id)) {
+                ServerPlayNetworking.send(player, packet)
+            }
 
             successfulParryTimestamp = System.currentTimeMillis()
             lastParriedEntityId = projectile.id

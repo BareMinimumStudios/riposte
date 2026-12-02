@@ -1,5 +1,7 @@
 package nel.riposte.network
 
+import nel.riposte.FinisherCameraCue
+import nel.riposte.FinisherCameraTrack
 import nel.riposte.Riposte
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry
 import net.minecraft.network.RegistryByteBuf
@@ -139,19 +141,57 @@ object RipostePayloads {
         val playerUuid: UUID,
         val targetId: Int,
         val finisherId: String,
+        val animationId: String,
+        val cameraTrack: FinisherCameraTrack,
     ) : CustomPayload {
         override fun getId(): CustomPayload.Id<StartFinisherAnimPayload> = ID
 
         companion object {
-            @JvmField val ID = id<StartFinisherAnimPayload>("start_finisher_anim")
+            @JvmField val ID = id<StartFinisherAnimPayload>("start_finisher_visuals")
             @JvmField val CODEC: PacketCodec<RegistryByteBuf, StartFinisherAnimPayload> = CustomPayload.codecOf(
                 { payload, buf ->
                     buf.writeUuid(payload.playerUuid)
                     buf.writeInt(payload.targetId)
                     buf.writeString(payload.finisherId)
+                    buf.writeString(payload.animationId)
+                    val track = payload.cameraTrack
+                    buf.writeVarInt(track.duration)
+                    buf.writeBoolean(track.trackHead)
+                    buf.writeVarInt(track.cues.size)
+                    for (cue in track.cues) {
+                        buf.writeVarInt(cue.tick)
+                        buf.writeString(cue.action, 32)
+                        buf.writeFloat(cue.amount)
+                        buf.writeFloat(cue.x)
+                        buf.writeFloat(cue.y)
+                        buf.writeFloat(cue.z)
+                    }
                 },
-                { buf -> StartFinisherAnimPayload(buf.readUuid(), buf.readInt(), buf.readString()) },
+                { buf ->
+                    val player = buf.readUuid()
+                    val target = buf.readInt()
+                    val finisher = buf.readString()
+                    val animation = buf.readString()
+                    val duration = buf.readVarInt()
+                    val trackHead = buf.readBoolean()
+                    val count = buf.readVarInt()
+                    require(duration > 0 && count in 0..FinisherCameraTrack.MAX_CUES)
+                    val cues = List(count) {
+                        FinisherCameraCue(buf.readVarInt(), buf.readString(32), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat())
+                    }
+                    StartFinisherAnimPayload(player, target, finisher, animation, FinisherCameraTrack(duration, trackHead, cues))
+                },
             )
+        }
+    }
+
+    class FinisherFlashPayload : CustomPayload {
+        override fun getId(): CustomPayload.Id<FinisherFlashPayload> = ID
+
+        companion object {
+            val ID = id<FinisherFlashPayload>("finisher_flash")
+            val CODEC: PacketCodec<RegistryByteBuf, FinisherFlashPayload> =
+                CustomPayload.codecOf({ _, _ -> }, { FinisherFlashPayload() })
         }
     }
 
@@ -188,6 +228,7 @@ object RipostePayloads {
         clientbound.register(FallParryVfxPayload.ID, FallParryVfxPayload.CODEC)
         clientbound.register(LethalVfxPayload.ID, LethalVfxPayload.CODEC)
         clientbound.register(StartFinisherAnimPayload.ID, StartFinisherAnimPayload.CODEC)
+        clientbound.register(FinisherFlashPayload.ID, FinisherFlashPayload.CODEC)
         clientbound.register(SyncFinisherGaugePayload.ID, SyncFinisherGaugePayload.CODEC)
     }
 }

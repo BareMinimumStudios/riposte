@@ -19,7 +19,6 @@ import me.fzzyhmstrs.fzzy_config.api.ConfigApiJava
 import me.fzzyhmstrs.fzzy_config.api.RegisterType
 import nel.riposte.FinisherData
 import nel.riposte.FinisherEligibility
-import nel.riposte.FinisherLoader
 import nel.riposte.ParryData
 import nel.riposte.Riposte
 import nel.riposte.client.compat.EMFCompat
@@ -73,7 +72,6 @@ class RiposteClient : ClientModInitializer {
     private lateinit var finisherKey: KeyBinding
     private var finisherPromptTarget: LivingEntity? = null
     private var lethalOutline: PostEffectProcessor? = null
-    private var lastFlashTick = -1
     private var wasCharging = false
     private var renderTopPadding = 0
     private var renderBottomPadding = 0
@@ -158,6 +156,9 @@ class RiposteClient : ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(RipostePayloads.StartFinisherAnimPayload.ID) { packet, context ->
             context.client().execute { onFinisherStart(context.client(), packet) }
         }
+        ClientPlayNetworking.registerGlobalReceiver(RipostePayloads.FinisherFlashPayload.ID) { _, context ->
+            context.client().execute { finisherFlashTimestamp = System.currentTimeMillis() }
+        }
     }
 
     private fun fallParticles(client: MinecraftClient, packet: RipostePayloads.FallParryVfxPayload) {
@@ -217,7 +218,6 @@ class RiposteClient : ClientModInitializer {
 
     private fun onFinisherStart(client: MinecraftClient, packet: RipostePayloads.StartFinisherAnimPayload) {
         val player = client.world?.getPlayerByUuid(packet.playerUuid) as? AbstractClientPlayerEntity ?: return
-        val definition = FinisherLoader.getFinisherById(packet.finisherId) ?: return
         val data = player as FinisherData
         if (player === client.player) {
             finisherStartTime = System.currentTimeMillis()
@@ -228,9 +228,8 @@ class RiposteClient : ClientModInitializer {
                 data.consumeFinisherGauge(packet.targetId, 100f)
             } else data.clearParryCount(packet.targetId)
         }
-        data.activeFinisherId = packet.finisherId
-        data.startFinisher(packet.targetId, packet.finisherId)
-        definition.animation_id?.let { playFirstPersonAnimation(player, it) }
+        data.startFinisher(packet.targetId, packet.finisherId, packet.cameraTrack)
+        playFirstPersonAnimation(player, packet.animationId)
     }
 
     private fun startTick(client: MinecraftClient) {
@@ -257,21 +256,6 @@ class RiposteClient : ClientModInitializer {
 
         val player = client.player
         if (player != null) {
-            val data = player as FinisherData
-            if (data.isExecutingFinisher) {
-                val tick = data.finisherTick
-                val timeline = FinisherLoader.getFinisherById(data.activeFinisherId)?.timeline.orEmpty()
-                for (event in timeline) {
-                    if (event.tick != tick) continue
-                    if (event.action == "flash" && tick != lastFlashTick) {
-                        finisherFlashTimestamp = System.currentTimeMillis()
-                        lastFlashTick = tick
-                    }
-                }
-            } else {
-                lastFlashTick = -1
-            }
-
             val parry = player as ParryData
             val window = parry.getCalculatedWindow(Riposte.CONFIG.parryWindowMs)
             if (!parry.isParryActive(window) &&
