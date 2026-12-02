@@ -1,6 +1,6 @@
 package nel.riposte.mixin;
 
-import dev.emi.trinkets.api.TrinketsApi;
+import nel.riposte.item.AccessoryLookup;
 import nel.riposte.FinisherData;
 import nel.riposte.HitstopData;
 import nel.riposte.ParryData;
@@ -67,7 +67,7 @@ public abstract class LivingEntityMixin implements HitstopData {
         LivingEntity thisEntity = (LivingEntity) (Object) this;
 
         if (thisEntity instanceof PlayerEntity player) {
-            var component = TrinketsApi.getTrinketComponent(player).orElse(null);
+            var component = AccessoryLookup.find(player);
             if (component != null && (component.isEquipped(Riposte.COPPER_GUARD) || component.isEquipped(Riposte.VOID_GUARD))) {
                 ci.cancel();
                 return;
@@ -90,7 +90,7 @@ public abstract class LivingEntityMixin implements HitstopData {
         float modifiedAmount = amount;
 
         if (source.getAttacker() instanceof PlayerEntity attacker) {
-            var component = TrinketsApi.getTrinketComponent(attacker).orElse(null);
+            var component = AccessoryLookup.find(attacker);
             if (component != null && component.isEquipped(Riposte.HONORABLE_CAPE)) {
                 modifiedAmount *= (float) Riposte.CONFIG.accessories.honorableCape.damageDealtMultiplier;
             }
@@ -107,7 +107,7 @@ public abstract class LivingEntityMixin implements HitstopData {
         }
 
         if ((Object) this instanceof PlayerEntity victim) {
-            var component = TrinketsApi.getTrinketComponent(victim).orElse(null);
+            var component = AccessoryLookup.find(victim);
             if (component != null && component.isEquipped(Riposte.BLOODLUSTFUL_RING)) {
                 modifiedAmount *= (float) Riposte.CONFIG.accessories.bloodlustfulRing.damageTakenMultiplier;
             }
@@ -204,8 +204,8 @@ public abstract class LivingEntityMixin implements HitstopData {
             int currentWindow = parryData.getCalculatedWindow(Riposte.CONFIG.parryWindowMs);
 
             if (source.isOf(DamageTypes.FALL) && !parryData.isParryActive(currentWindow)) {
-                var component = TrinketsApi.getTrinketComponent(player).orElse(null);
-                int neuralCount = component != null ? component.getEquipped(Riposte.NEURAL_LINK).size() : 0;
+                var component = AccessoryLookup.find(player);
+                int neuralCount = component != null ? component.countEquipped(Riposte.NEURAL_LINK) : 0;
 
                 if (neuralCount > 0 && player.getWorld().getRandom().nextFloat() < (Riposte.CONFIG.accessories.neuralLink.autoParryChance * neuralCount)) {
                     int cooldown = parryData.getCalculatedCooldown(Riposte.CONFIG.parryCooldownMs);
@@ -225,7 +225,7 @@ public abstract class LivingEntityMixin implements HitstopData {
                 player.extinguish();
 
                 int iFrames = 10;
-                var component = TrinketsApi.getTrinketComponent(player).orElse(null);
+                var component = AccessoryLookup.find(player);
 
                 if (source.isOf(DamageTypes.FALL)) {
                     if (component != null && component.isEquipped(Riposte.LEATHER_SOCK)) {

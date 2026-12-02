@@ -1,6 +1,6 @@
 package nel.riposte.mixin;
 
-import dev.emi.trinkets.api.TrinketsApi;
+import nel.riposte.item.AccessoryLookup;
 import nel.riposte.FinisherData;
 import nel.riposte.FinisherDefinition;
 import nel.riposte.FinisherLoader;
@@ -564,7 +564,7 @@ public class PlayerEntityMixin implements ParryData, FinisherData {
                 if (Riposte.CONFIG.enableSuccessParryRecharge) {
                     this.refundParryCooldown((float) Riposte.CONFIG.globalParryCooldownRecharge);
                 }
-                var component = TrinketsApi.getTrinketComponent(player).orElse(null);
+                var component = AccessoryLookup.find(player);
                 if (component != null && component.isEquipped(Riposte.HONORABLE_CAPE)) {
                     this.refundParryCooldown((float) Riposte.CONFIG.accessories.honorableCape.cooldownCharge);
                 }
@@ -605,7 +605,7 @@ public class PlayerEntityMixin implements ParryData, FinisherData {
 
                     double heavyKnockback = Riposte.CONFIG.parryKnockback * Riposte.CONFIG.kickComboKnockbackMultiplier;
 
-                    var component = TrinketsApi.getTrinketComponent(player).orElse(null);
+                    var component = AccessoryLookup.find(player);
                     if (component != null && component.isEquipped(Riposte.IRON_GUARD)) {
                         heavyKnockback *= Riposte.CONFIG.accessories.ironGuard.knockbackMultiplier;
                     }

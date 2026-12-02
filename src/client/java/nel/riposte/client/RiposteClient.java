@@ -3,7 +3,7 @@ package nel.riposte.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.emi.trinkets.api.client.TrinketRenderer;
 import dev.emi.trinkets.api.client.TrinketRendererRegistry;
-import dev.emi.trinkets.api.TrinketsApi;
+import nel.riposte.item.AccessoryLookup;
 import dev.kosmx.playerAnim.api.firstPerson.FirstPersonMode;
 import dev.kosmx.playerAnim.api.firstPerson.FirstPersonConfiguration;
 import dev.kosmx.playerAnim.api.layered.IAnimation;
@@ -299,7 +299,7 @@ public class RiposteClient implements ClientModInitializer {
 					if (Riposte.CONFIG.enableSuccessParryRecharge) {
 						data.refundParryCooldown((float) Riposte.CONFIG.globalParryCooldownRecharge);
 					}
-					var component = TrinketsApi.getTrinketComponent(client.player).orElse(null);
+					var component = AccessoryLookup.find(client.player);
 					if (component != null && component.isEquipped(Riposte.HONORABLE_CAPE)) {
 						data.refundParryCooldown((float) Riposte.CONFIG.accessories.honorableCape.cooldownCharge);
 					}
