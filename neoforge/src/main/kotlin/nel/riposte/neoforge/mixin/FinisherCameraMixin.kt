@@ -24,8 +24,8 @@ abstract class FinisherCameraMixin {
         partialTick: Float,
         callback: CallbackInfo,
     ) {
-        if (thirdPerson || entity !== Minecraft.getInstance().player) return
-        val movement = NeoForgeParryClient.finisherCameraMovement()
+        if (entity !== Minecraft.getInstance().player) return
+        val movement = NeoForgeParryClient.cameraMovement(!thirdPerson)
         if (movement != null) move(movement.z, movement.y, movement.x)
     }
 }
