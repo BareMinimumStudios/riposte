@@ -109,9 +109,7 @@ internal object NeoForgeParryClient {
 
     private fun finisherCameraOffset(player: AbstractClientPlayer, partialTick: Float, firstPerson: Boolean): FinisherCameraOffset? {
         val track = finisherCameraTrack ?: return null
-        val data = PlayerAnimationAccess.getPlayerAssociatedData(player).get(layerId) as? ModifierLayer<*> ?: return null
-        val playback = data.animation as? KeyframeAnimationPlayer ?: return null
-        if (!playback.isActive) return null
+        val playback = activeAnimation(player) ?: return null
         val head = if (firstPerson && track.trackHead) {
             playback.get3DTransform("head", TransformType.ROTATION, partialTick, Vec3f(0f, 0f, 0f))
         } else null
@@ -146,6 +144,11 @@ internal object NeoForgeParryClient {
     private fun fade(start: Long?, duration: Int, time: Long): Float =
         if (start == null || duration <= 0) 0f
         else (1f - (time - start).toFloat() / duration).coerceIn(0f, 1f)
+
+    fun activeAnimation(player: AbstractClientPlayer): KeyframeAnimationPlayer? {
+        val layer = PlayerAnimationAccess.getPlayerAssociatedData(player).get(layerId) as? ModifierLayer<*>
+        return (layer?.animation as? KeyframeAnimationPlayer)?.takeIf { it.isActive }
+    }
 
     fun firstPersonAnimation(player: AbstractClientPlayer): IAnimation? {
         if (!config.firstPersonAnimations) return null

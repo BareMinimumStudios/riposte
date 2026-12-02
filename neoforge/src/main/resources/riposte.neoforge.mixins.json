@@ -2,6 +2,6 @@
   "required": true,
   "package": "nel.riposte.neoforge.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["HeldItemAnimationMixin", "FinisherCameraMixin"],
+  "client": ["HeldItemAnimationMixin", "FinisherCameraMixin", "PlayerModelAnimationMixin", "PlayerRendererAnimationMixin"],
   "injectors": { "defaultRequire": 1 }
 }

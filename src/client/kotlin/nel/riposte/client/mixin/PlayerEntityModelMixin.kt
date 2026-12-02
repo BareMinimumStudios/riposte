@@ -1,5 +1,6 @@
 package nel.riposte.client.mixin
 
+import dev.kosmx.playerAnim.api.layered.KeyframeAnimationPlayer
 import nel.riposte.client.RiposteClient
 import nel.riposte.client.compat.FPMCompat
 import net.minecraft.client.MinecraftClient
@@ -32,13 +33,13 @@ class PlayerEntityModelMixin {
             val client = MinecraftClient.getInstance()
             val isFirstPerson = entity === client.player && client.options.getPerspective().isFirstPerson()
             val inInventory = client.currentScreen != null
-            val isAnimationActive: kotlin.Boolean = RiposteClient.isAnimationActive(entity)
+            val playback = RiposteClient.getAnimationContainer(entity)?.animation as? KeyframeAnimationPlayer
 
             val isFpm: kotlin.Boolean = FPMCompat.isFpmEnabled
 
 
-            if (isAnimationActive) {
-                val isFallDamage = "parry_fall_damage" == RiposteClient.currentParryAnimation
+            if (playback?.isActive == true) {
+                val isFallDamage = playback.data.name == "parry_fall_damage"
 
                 val pitchRad = headPitch * (java.lang.Math.PI.toFloat() / 180f)
 
@@ -66,8 +67,6 @@ class PlayerEntityModelMixin {
                     model.jacket.pitch += pitchRad * 0.5f
                 }
             } else {
-                RiposteClient.currentParryAnimation = ""
-
                 if (!isFirstPerson || inInventory) {
                     model.head.visible = true
                     model.hat.visible = true
