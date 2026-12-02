@@ -2,8 +2,6 @@ package nel.riposte.client.mixin
 
 import nel.riposte.client.RiposteClient
 import nel.riposte.client.compat.FPMCompat
-import nel.riposte.client.render.AnimationBlender
-import nel.riposte.client.render.AnimationBlender.PlayerBlendState
 import net.minecraft.client.MinecraftClient
 import net.minecraft.client.network.AbstractClientPlayerEntity
 import net.minecraft.client.render.entity.model.PlayerEntityModel
@@ -38,7 +36,6 @@ class PlayerEntityModelMixin {
 
             val isFpm: kotlin.Boolean = FPMCompat.isFpmEnabled
 
-            val state: PlayerBlendState = AnimationBlender.get(entity.getUuid())
 
             if (isAnimationActive) {
                 val isFallDamage = "parry_fall_damage" == RiposteClient.currentParryAnimation
@@ -86,27 +83,6 @@ class PlayerEntityModelMixin {
                     model.rightPants.visible = true
                 }
             }
-
-            val now = java.lang.System.currentTimeMillis()
-
-            if (isAnimationActive && !state.wasActive) {
-                state.blendStart.copyFrom(state.lastFrame)
-                state.blendStartTime = now
-            } else if (!isAnimationActive && state.wasActive) {
-                state.blendStart.copyFrom(state.lastFrame)
-                state.blendStartTime = now
-            }
-            state.wasActive = isAnimationActive
-
-            val elapsed: kotlin.Long = now - state.blendStartTime
-            val blendDurationMs: kotlin.Long = 250
-
-            if (elapsed < blendDurationMs) {
-                val progress = elapsed.toFloat() / blendDurationMs
-                val ease = (0.5 * (1.0 - kotlin.math.cos(java.lang.Math.PI * progress))).toFloat()
-                state.applyBlend(model, ease)
-            }
-            state.lastFrame.copyFrom(model)
         }
     }
 }
