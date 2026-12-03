@@ -28,6 +28,10 @@ internal object CombatAnimationPlayer {
     fun play(packet: CombatAnimation) {
         val client = Minecraft.getInstance()
         val player = client.level?.getEntity(packet.entityId) as? AbstractClientPlayer ?: return
+        if (packet.clip == "lethal_outline") {
+            if (player === client.player) LethalParryOutline.start()
+            return
+        }
         val controller = PlayerAnimationAccess.getPlayerAnimationLayer(player, layerId) as? PlayerAnimationController ?: return
         if (packet.clip == "finisher_stop") {
             if (player === client.player) {
@@ -57,6 +61,7 @@ internal object CombatAnimationPlayer {
     }
 
     fun reset() {
+        LethalParryOutline.clear()
         look.clear()
         track = null
         parryAt = null

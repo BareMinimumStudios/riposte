@@ -28,9 +28,9 @@ class RiposteFabric : ModInitializer {
     override fun onInitialize() {
         RiposteSettings.registerCommon()
         ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(ServerFinishers.reloadId, ServerFinishers.reloader)
-        ServerLivingEntityEvents.ALLOW_DAMAGE.register { entity, source, _ ->
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register { entity, source, amount ->
             !ServerFinishers.blocksDamage(entity, source.entity) &&
-                (entity !is ServerPlayer || !ServerParry.preventsDamage(entity, source))
+                (entity !is ServerPlayer || !ServerParry.preventsDamage(entity, source, amount))
         }
         ServerLivingEntityEvents.AFTER_DAMAGE.register { entity, source, _, amount, _ ->
             ServerParry.onDamageDealt(entity, source, amount)

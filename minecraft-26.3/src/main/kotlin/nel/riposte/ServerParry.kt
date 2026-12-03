@@ -52,7 +52,7 @@ internal object ServerParry {
         return true
     }
 
-    fun preventsDamage(player: ServerPlayer, source: DamageSource): Boolean {
+    fun preventsDamage(player: ServerPlayer, source: DamageSource, amount: Float): Boolean {
         val falling = source.`is`(DamageTypes.FALL)
         val state = states[player] ?: if (falling) states.getOrPut(player, ::State) else return false
         val attacker = source.entity as? LivingEntity
@@ -129,6 +129,7 @@ internal object ServerParry {
         }
         sendCooldown(player, ParryCooldown(cooldown, state.timing.elapsedCooldown(now)))
         animate(player, if (falling) ParryAnimations.FALL else ParryAnimations.groundVariant(hasRiposteWeapon(player)))
+        if (amount >= player.health + player.absorptionAmount) animate(player, "lethal_outline")
         player.playSound(if (falling) SoundEvents.PLAYER_ATTACK_SWEEP else SoundEvents.SHIELD_BLOCK.value(), 0.8f, 1f)
         return true
     }

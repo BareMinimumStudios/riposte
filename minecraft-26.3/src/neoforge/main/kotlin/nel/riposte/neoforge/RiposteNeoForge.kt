@@ -41,7 +41,7 @@ class RiposteNeoForge(bus: IEventBus) {
         NeoForge.EVENT_BUS.addListener<LivingIncomingDamageEvent> { event ->
             val entity = event.entity
             if (ServerFinishers.blocksDamage(entity, event.source.entity) ||
-                entity is ServerPlayer && ServerParry.preventsDamage(entity, event.source)
+                entity is ServerPlayer && ServerParry.preventsDamage(entity, event.source, event.amount)
             ) event.isCanceled = true
         }
         NeoForge.EVENT_BUS.addListener<LivingDamageEvent.Post> { event ->
