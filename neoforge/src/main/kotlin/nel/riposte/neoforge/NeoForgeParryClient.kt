@@ -13,6 +13,9 @@ import com.mojang.blaze3d.platform.InputConstants
 import me.fzzyhmstrs.fzzy_config.api.ConfigApiJava
 import me.fzzyhmstrs.fzzy_config.api.RegisterType
 import nel.riposte.CombatFlash
+import nel.riposte.CooldownHud
+import net.minecraft.client.resources.sounds.SimpleSoundInstance
+import net.minecraft.sounds.SoundEvent
 import nel.riposte.FinisherCameraTrack
 import nel.riposte.ParryCameraMotion
 import nel.riposte.FinisherCameraOffset
@@ -43,6 +46,13 @@ internal object NeoForgeParryClient {
     private val finisherKey = KeyMapping("key.riposte.finisher", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, "category.riposte.keys")
     private val promptTexture = ResourceLocation.fromNamespaceAndPath("riposte", "textures/gui/finisher_prompt.png")
     private val outlineId = ResourceLocation.fromNamespaceAndPath("riposte", "shaders/post/lethal_parry.json")
+    private val parryIconFull = guiTexture("cooldown_parry")
+    private val parryIconEmpty = guiTexture("cooldown_parry_empty")
+    private val parryIconCharging = guiTexture("cooldown_parry_charging")
+    private val chargeSound = SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("riposte", "cooldown_charge_finish"))
+    private var cooldownStartedAt: Long? = null
+    private var cooldownDuration = 0L
+    private var wasCharging = false
     private var promptId = -1
     private var flashAt: Long? = null
     private var parryAt: Long? = null
@@ -76,6 +86,8 @@ internal object NeoForgeParryClient {
         NeoForge.EVENT_BUS.addListener<ClientTickEvent.Post> {
             val client = Minecraft.getInstance()
             if (client.level == null || client.player == null) {
+                cooldownStartedAt = null
+                wasCharging = false
                 promptId = -1
                 flashAt = null
                 parryAt = null
@@ -144,13 +156,52 @@ internal object NeoForgeParryClient {
         promptId = packet.entityId
     }
 
+    fun startCooldown(duration: Long) {
+        cooldownStartedAt = now()
+        cooldownDuration = duration
+    }
+
+    private fun guiTexture(name: String) = ResourceLocation.fromNamespaceAndPath("riposte", "textures/gui/$name.png")
+
     private fun drawHud(graphics: GuiGraphics) {
         val client = Minecraft.getInstance()
-        if (client.player == null) return
-        if (fallParry) return
-        val started = flashAt ?: return
-        val color = CombatFlash.color(now() - started, config) ?: return
-        graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), color)
+        val player = client.player ?: return
+        if (client.options.hideGui) {
+            wasCharging = false
+            return
+        }
+        val time = now()
+        val flash = flashAt
+        if (!fallParry && flash != null) CombatFlash.color(time - flash, config)?.let { color ->
+            graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), color)
+        }
+
+        val elapsed = cooldownStartedAt?.let { time - it } ?: Long.MAX_VALUE
+        val icon = CooldownHud.icon(config, graphics.guiWidth(), graphics.guiHeight(), elapsed, cooldownDuration)
+        if (icon == null) {
+            wasCharging = false
+            return
+        }
+        val pose = graphics.pose()
+        pose.pushPose()
+        try {
+            pose.translate(icon.x.toDouble(), icon.y.toDouble(), 0.0)
+            pose.scale(config.iconScale, config.iconScale, 1f)
+            if (icon.ready) {
+                graphics.blit(parryIconFull, -8, -8, 0f, 0f, 16, 16, 16, 16)
+                if (wasCharging && config.playCooldownSound) {
+                    client.soundManager.play(SimpleSoundInstance.forUI(chargeSound, 1f, 0.7f + player.random.nextFloat() * 0.6f))
+                }
+                wasCharging = false
+            } else {
+                wasCharging = true
+                graphics.blit(parryIconEmpty, -8, -8, 0f, 0f, 16, 16, 16, 16)
+                val fill = icon.fill
+                if (fill > 0) graphics.blit(parryIconCharging, -8, 8 - fill, 0f, (16 - fill).toFloat(), 16, fill, 16, 16)
+            }
+        } finally {
+            pose.popPose()
+        }
     }
 
     private fun drawFinisherPrompt(event: RenderLevelStageEvent) {

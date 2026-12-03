@@ -139,6 +139,7 @@
   "riposte.client.parryActivation": "Parry Activation",
   "riposte.client.iconCooldown": "Icon Cooldown",
   "riposte.client.iconAnchor": "Icon Anchor Point",
+  "riposte.client.showCooldownHud": "Show Cooldown HUD",
   "riposte.client.iconMode": "Icon Mode",
   "riposte.client.xOffset": "X Offset",
   "riposte.client.yOffset": "Y Offset",

@@ -33,6 +33,7 @@ class RiposteClientConfig : Config(configId("client")) {
     @JvmField var firstPersonAnimations: Boolean = true
 
     @JvmField var iconCooldownGroup: ConfigGroup = ConfigGroup("iconCooldown")
+    @JvmField var showCooldownHud: Boolean = true
     @JvmField var iconAnchor: AnchorPoint = AnchorPoint.BOTTOM_CENTER
     @JvmField var iconMode: IconMode = IconMode.STATIC
     @JvmField var xOffset: Int = 100

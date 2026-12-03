@@ -4,6 +4,7 @@
 	"package": "nel.riposte.client.mixin",
 	"compatibilityLevel": "JAVA_17",
 	"client": [
+		"EquipmentAnimationAgeMixin",
 		"CameraMixin",
 		"GameRendererInvoker",
 		"FovMixin",

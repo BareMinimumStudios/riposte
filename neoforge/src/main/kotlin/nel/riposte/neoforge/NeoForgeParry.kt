@@ -46,7 +46,7 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
         NeoForge.EVENT_BUS.addListener(::parryDamage)
         NeoForge.EVENT_BUS.addListener(::kickCombo)
         bus.addListener<RegisterPayloadHandlersEvent> { event ->
-            val registrar = event.registrar("3")
+            val registrar = event.registrar("4")
             registrar.playToServer(ParryRequest.TYPE, ParryRequest.CODEC) { _, context ->
                 context.enqueueWork { (context.player() as? ServerPlayer)?.let(::begin) }
             }
@@ -55,6 +55,9 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
             }
             registrar.playToClient(FinisherPrompt.TYPE, FinisherPrompt.CODEC) { packet, context ->
                 context.enqueueWork { NeoForgeParryClient.setPrompt(packet) }
+            }
+            registrar.playToClient(ParryCooldown.TYPE, ParryCooldown.CODEC) { packet, context ->
+                context.enqueueWork { NeoForgeParryClient.startCooldown(packet.duration) }
             }
             registrar.playToClient(ParryAnimation.TYPE, ParryAnimation.CODEC) { packet, context ->
                 context.enqueueWork { NeoForgeParryClient.animate(packet) }
@@ -72,6 +75,7 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
         state.startedAt = now
         state.succeeded = false
         state.counterTarget = -1
+        PacketDistributor.sendToPlayer(player, ParryCooldown(cooldown))
         animate(player, if (hasRiposteWeapon(player)) "parry_weapon_ready" else "parry_fist_ready")
     }
 
@@ -255,6 +259,18 @@ internal data class ParryAnimation(
                 } else null
                 ParryAnimation(entityId, key, track)
             },
+        )
+    }
+}
+
+internal data class ParryCooldown(val duration: Long) : CustomPacketPayload {
+    override fun type(): CustomPacketPayload.Type<ParryCooldown> = TYPE
+
+    companion object {
+        val TYPE = CustomPacketPayload.Type<ParryCooldown>(ResourceLocation.fromNamespaceAndPath("riposte", "parry_cooldown"))
+        val CODEC: StreamCodec<RegistryFriendlyByteBuf, ParryCooldown> = StreamCodec.of(
+            { buffer, packet -> buffer.writeVarLong(packet.duration) },
+            { buffer -> ParryCooldown(buffer.readVarLong()) },
         )
     }
 }

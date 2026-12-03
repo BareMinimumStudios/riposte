@@ -15,6 +15,14 @@ object RipostePalPlayback {
 
     fun owns(clip: Animation): Boolean = clips.containsKey(clip)
 
+    // Use the clip clock for vanilla equipment bobbing during Riposte playback.
+    // Entity age can differ between loaders even when the sampled clip pose matches.
+    fun equipmentAnimationAge(controller: AnimationController, partialTick: Float): Float? {
+        val clip = controller.currentAnimation?.animation() ?: return null
+        if (!controller.isActive || !owns(clip)) return null
+        return controller.animationTicks - (controller.animationData?.partialTick ?: 0f) + partialTick
+    }
+
     fun firstPersonMode(controller: AnimationController): FirstPersonMode {
         val clip = controller.currentAnimation?.animation()
         if (clip != null && controller.animationTicks >= clip.length() &&

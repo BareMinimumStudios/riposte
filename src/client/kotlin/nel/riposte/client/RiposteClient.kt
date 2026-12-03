@@ -17,6 +17,7 @@ import java.util.concurrent.ConcurrentHashMap
 import me.fzzyhmstrs.fzzy_config.api.ConfigApiJava
 import me.fzzyhmstrs.fzzy_config.api.RegisterType
 import nel.riposte.CombatFlash
+import nel.riposte.CooldownHud
 import nel.riposte.FinisherData
 import nel.riposte.FinisherEligibility
 import nel.riposte.ParryData
@@ -73,8 +74,6 @@ class RiposteClient : ClientModInitializer {
     private var finisherPromptTarget: LivingEntity? = null
     private var lethalOutline: PostEffectProcessor? = null
     private var wasCharging = false
-    private var renderTopPadding = 0
-    private var renderBottomPadding = 0
 
     override fun onInitializeClient() {
         if (FabricLoader.getInstance().isModLoaded("entity_model_features")) EMFCompat.init()
@@ -97,8 +96,6 @@ class RiposteClient : ClientModInitializer {
         ResourceManagerHelper.get(ResourceType.CLIENT_RESOURCES).registerReloadListener(object : SimpleSynchronousResourceReloadListener {
             override fun getFabricId() = id("icon_padding_calculator")
             override fun reload(manager: ResourceManager) {
-                renderTopPadding = 0
-                renderBottomPadding = 0
                 keyTextures.clear()
             }
         })
@@ -279,6 +276,7 @@ class RiposteClient : ClientModInitializer {
 
     private fun drawPrompt(context: WorldRenderContext) {
         val client = MinecraftClient.getInstance()
+        if (client.options.hudHidden) return
         val target = finisherPromptTarget ?: return
         val matrices = context.matrixStack() ?: return
         val buffers = context.consumers() ?: return
@@ -325,6 +323,10 @@ class RiposteClient : ClientModInitializer {
 
     private fun drawHud(graphics: DrawContext) {
         val client = MinecraftClient.getInstance()
+        if (client.options.hudHidden) {
+            wasCharging = false
+            return
+        }
         val data = client.player as? ParryData ?: return
         val width = client.window.scaledWidth
         val height = client.window.scaledHeight
@@ -338,28 +340,20 @@ class RiposteClient : ClientModInitializer {
 
         val elapsed = data.parryCooldownElapsedMs(now)
         val cooldown = data.getCalculatedCooldown(Riposte.CONFIG.parryCooldownMs)
-        if (CLIENT_CONFIG.iconMode == RiposteClientConfig.IconMode.DYNAMIC && elapsed > cooldown.toLong() + 1000) return
-        val (baseX, baseY) = when (CLIENT_CONFIG.iconAnchor) {
-            RiposteClientConfig.AnchorPoint.TOP_LEFT -> 0 to 0
-            RiposteClientConfig.AnchorPoint.TOP_CENTER -> width / 2 to 0
-            RiposteClientConfig.AnchorPoint.TOP_RIGHT -> width to 0
-            RiposteClientConfig.AnchorPoint.CENTER_LEFT -> 0 to height / 2
-            RiposteClientConfig.AnchorPoint.CENTER -> width / 2 to height / 2
-            RiposteClientConfig.AnchorPoint.CENTER_RIGHT -> width to height / 2
-            RiposteClientConfig.AnchorPoint.BOTTOM_LEFT -> 0 to height
-            RiposteClientConfig.AnchorPoint.BOTTOM_CENTER -> width / 2 to height
-            RiposteClientConfig.AnchorPoint.BOTTOM_RIGHT -> width to height
+        val icon = CooldownHud.icon(CLIENT_CONFIG, width, height, elapsed, cooldown.toLong())
+        if (icon == null) {
+            wasCharging = false
+            return
         }
         val matrices = graphics.matrices
         matrices.push()
         try {
-            matrices.translate((baseX + CLIENT_CONFIG.xOffset).toDouble(), (baseY + CLIENT_CONFIG.yOffset).toDouble(), 0.0)
+            matrices.translate(icon.x.toDouble(), icon.y.toDouble(), 0.0)
             val scale = CLIENT_CONFIG.iconScale
             matrices.scale(scale, scale, 1f)
-            val progress = if (cooldown <= 0) 1f else (elapsed.toFloat() / cooldown).coerceIn(0f, 1f)
-            val fill = renderBottomPadding + Math.round(maxOf(1, 16 - renderTopPadding - renderBottomPadding) * progress)
+            val fill = icon.fill
             RenderSystem.setShaderColor(1f, 1f, 1f, 1f)
-            if (progress >= 1f) {
+            if (icon.ready) {
                 graphics.drawTexture(parryIconFull, -8, -8, 0f, 0f, 16, 16, 16, 16)
                 if (wasCharging && CLIENT_CONFIG.playCooldownSound) {
                     client.soundManager.play(PositionedSoundInstance.master(chargeSound, 0.7f + random.nextFloat() * 0.6f, 1f))
