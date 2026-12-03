@@ -1,5 +1,8 @@
 package nel.riposte.fabric
 
+import nel.riposte.ExecuteFinisher
+import nel.riposte.FinisherPromptOverlay
+import nel.riposte.FinisherPrompt
 import nel.riposte.ParryCooldown
 import nel.riposte.ParryCooldownOverlay
 import nel.riposte.ParryRequest
@@ -17,13 +20,25 @@ class RiposteFabricClient : ClientModInitializer {
     override fun onInitializeClient() {
         RiposteSettings.registerClient()
         ClientPlayNetworking.registerGlobalReceiver(ParryCooldown.TYPE) { packet, _ -> ParryCooldownOverlay.update(packet) }
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("riposte", "cooldown")) { graphics, _ ->
-            ParryCooldownOverlay.render(graphics)
-        }
+        ClientPlayNetworking.registerGlobalReceiver(FinisherPrompt.TYPE) { packet, _ -> FinisherPromptOverlay.targetId = packet.entityId }
         val category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("riposte", "keys"))
         val parry = KeyMappingHelper.registerKeyMapping(KeyMapping("key.riposte.parry", InputConstants.KEY_R, category))
+        val finisher = KeyMappingHelper.registerKeyMapping(KeyMapping("key.riposte.finisher", InputConstants.KEY_H, category))
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("riposte", "combat_hud")) { graphics, tick ->
+            ParryCooldownOverlay.render(graphics)
+            FinisherPromptOverlay.render(graphics, tick.getGameTimeDeltaPartialTick(true), finisher)
+        }
         ClientTickEvents.END_CLIENT_TICK.register { client ->
-            if (client.player == null) ParryCooldownOverlay.reset()
+            if (client.player == null) {
+                ParryCooldownOverlay.reset()
+                FinisherPromptOverlay.targetId = -1
+            }
+            while (finisher.consumeClick()) {
+                val target = FinisherPromptOverlay.targetId
+                if (target >= 0 && client.player != null && client.gui.screen() == null && ClientPlayNetworking.canSend(ExecuteFinisher.TYPE)) {
+                    ClientPlayNetworking.send(ExecuteFinisher(target))
+                }
+            }
             while (parry.consumeClick()) {
                 if (client.player != null && client.gui.screen() == null && ClientPlayNetworking.canSend(ParryRequest.TYPE)) {
                     ClientPlayNetworking.send(ParryRequest)

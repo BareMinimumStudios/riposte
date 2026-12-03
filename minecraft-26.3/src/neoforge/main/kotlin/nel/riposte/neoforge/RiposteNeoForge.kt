@@ -1,6 +1,8 @@
 package nel.riposte.neoforge
 
 import nel.riposte.Accessory
+import nel.riposte.ExecuteFinisher
+import nel.riposte.FinisherPrompt
 import nel.riposte.ParryCooldown
 import nel.riposte.ParryRequest
 import nel.riposte.RiposteSettings
@@ -47,9 +49,14 @@ class RiposteNeoForge(bus: IEventBus) {
         NeoForge.EVENT_BUS.addListener<PlayerTickEvent.Post> { event ->
             (event.entity as? ServerPlayer)?.let(ServerParry::tick)
         }
+        ServerFinishers.sendPrompt = { player, packet -> PacketDistributor.sendToPlayer(player, packet) }
         ServerParry.sendCooldown = { player, packet -> PacketDistributor.sendToPlayer(player, packet) }
         bus.addListener<RegisterPayloadHandlersEvent> { event ->
-            val registrar = event.registrar("2")
+            val registrar = event.registrar("3")
+            registrar.playToClient(FinisherPrompt.TYPE, FinisherPrompt.CODEC)
+            registrar.playToServer(ExecuteFinisher.TYPE, ExecuteFinisher.CODEC) { packet, context ->
+                (context.player() as? ServerPlayer)?.let { ServerFinishers.execute(it, packet.entityId) }
+            }
             registrar.playToClient(ParryCooldown.TYPE, ParryCooldown.CODEC)
             registrar.playToServer(ParryRequest.TYPE, ParryRequest.CODEC) { _, context ->
                 (context.player() as? ServerPlayer)?.let(ServerParry::begin)

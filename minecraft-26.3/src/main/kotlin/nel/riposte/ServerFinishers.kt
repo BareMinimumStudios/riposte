@@ -25,7 +25,10 @@ internal object ServerFinishers {
     private class PlayerState {
         val charges = mutableMapOf<LivingEntity, Charge>()
         var active: Active? = null
+        var promptId = -1
     }
+
+    var sendPrompt: (ServerPlayer, FinisherPrompt) -> Unit = { _, _ -> }
 
     private val states = WeakHashMap<ServerPlayer, PlayerState>()
     private val logger = LoggerFactory.getLogger(ServerFinishers::class.java)
@@ -90,6 +93,7 @@ internal object ServerFinishers {
 
         state.charges.remove(target)
         state.active = Active(target, definition)
+        updatePrompt(player, state, -1)
         return true
     }
 
@@ -121,6 +125,18 @@ internal object ServerFinishers {
                     if (event.tick == active.tick) applyEvent(player, target, event)
                 }
             }
+            return
+        }
+        val candidate = state.charges.entries.asSequence()
+            .filter { (target, charge) -> ready(player, target, charge) && definitions.any { matches(it, player, target) } }
+            .minByOrNull { (target, _) -> player.distanceToSqr(target) }
+        updatePrompt(player, state, candidate?.key?.id ?: -1)
+    }
+
+    private fun updatePrompt(player: ServerPlayer, state: PlayerState, id: Int) {
+        if (state.promptId != id) {
+            state.promptId = id
+            sendPrompt(player, FinisherPrompt(id))
         }
     }
 
@@ -129,7 +145,8 @@ internal object ServerFinishers {
             RiposteConfig.FinisherMode.GAUGE_METER -> charge.gauge >= 100f
             RiposteConfig.FinisherMode.PARRY_COUNT -> charge.count >= config.finisherParryCountMax
         }
-        if (!charged || !player.isAlive || player.isSpectator || target === player || !target.isAlive ||
+        if (!charged || (player.level().gameTime - charge.touched) * 50L > config.finisherTimeoutMs.coerceAtLeast(0) ||
+            states.values.any { it.active?.target === target } || !player.isAlive || player.isSpectator || target === player || !target.isAlive ||
             target.isSpectator || player.distanceToSqr(target) > 36.0 || target.maxHealth <= 0f ||
             !config.isHealthEligible(target.health / target.maxHealth * 100f) ||
             !config.isFinisherAllowedFor(BuiltInRegistries.ENTITY_TYPE.getKey(target.type).toString())

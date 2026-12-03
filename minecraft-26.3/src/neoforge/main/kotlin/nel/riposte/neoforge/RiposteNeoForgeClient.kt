@@ -1,5 +1,8 @@
 package nel.riposte.neoforge
 
+import nel.riposte.ExecuteFinisher
+import nel.riposte.FinisherPromptOverlay
+import nel.riposte.FinisherPrompt
 import nel.riposte.ParryCooldown
 import nel.riposte.ParryCooldownOverlay
 import nel.riposte.ParryRequest
@@ -20,20 +23,33 @@ internal object RiposteNeoForgeClient {
     fun register(bus: IEventBus) {
         RiposteSettings.registerClient()
         bus.addListener<RegisterClientPayloadHandlersEvent> { event ->
+            event.register(FinisherPrompt.TYPE) { packet, _ -> FinisherPromptOverlay.targetId = packet.entityId }
             event.register(ParryCooldown.TYPE) { packet, _ -> ParryCooldownOverlay.update(packet) }
-        }
-        NeoForge.EVENT_BUS.addListener<RenderGuiEvent.Post> { event ->
-            ParryCooldownOverlay.render(event.guiGraphics)
         }
         val category = KeyMapping.Category(Identifier.fromNamespaceAndPath("riposte", "keys"))
         val parry = KeyMapping("key.riposte.parry", InputConstants.KEY_R, category)
+        val finisher = KeyMapping("key.riposte.finisher", InputConstants.KEY_H, category)
+        NeoForge.EVENT_BUS.addListener<RenderGuiEvent.Post> { event ->
+            ParryCooldownOverlay.render(event.guiGraphics)
+            FinisherPromptOverlay.render(event.guiGraphics, event.partialTick.getGameTimeDeltaPartialTick(true), finisher)
+        }
         bus.addListener<RegisterKeyMappingsEvent> { event ->
             event.registerCategory(category)
             event.register(parry)
+            event.register(finisher)
         }
         NeoForge.EVENT_BUS.addListener<ClientTickEvent.Post> {
             val client = Minecraft.getInstance()
-            if (client.player == null) ParryCooldownOverlay.reset()
+            if (client.player == null) {
+                ParryCooldownOverlay.reset()
+                FinisherPromptOverlay.targetId = -1
+            }
+            while (finisher.consumeClick()) {
+                val target = FinisherPromptOverlay.targetId
+                if (target >= 0 && client.player != null && client.gui.screen() == null) {
+                    ClientPacketDistributor.sendToServer(ExecuteFinisher(target))
+                }
+            }
             while (parry.consumeClick()) {
                 if (client.player != null && client.gui.screen() == null) ClientPacketDistributor.sendToServer(ParryRequest)
             }

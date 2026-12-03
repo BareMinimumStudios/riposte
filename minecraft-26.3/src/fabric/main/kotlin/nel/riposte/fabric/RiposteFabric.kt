@@ -1,6 +1,8 @@
 package nel.riposte.fabric
 
 import nel.riposte.Accessory
+import nel.riposte.ExecuteFinisher
+import nel.riposte.FinisherPrompt
 import nel.riposte.ParryCooldown
 import nel.riposte.ParryRequest
 import nel.riposte.RiposteSettings
@@ -39,6 +41,12 @@ class RiposteFabric : ModInitializer {
         }
         ServerTickEvents.END_SERVER_TICK.register { server ->
             server.playerList.players.forEach(ServerParry::tick)
+        }
+        PayloadTypeRegistry.clientboundPlay().register(FinisherPrompt.TYPE, FinisherPrompt.CODEC)
+        PayloadTypeRegistry.serverboundPlay().register(ExecuteFinisher.TYPE, ExecuteFinisher.CODEC)
+        ServerFinishers.sendPrompt = ServerPlayNetworking::send
+        ServerPlayNetworking.registerGlobalReceiver(ExecuteFinisher.TYPE) { packet, context ->
+            ServerFinishers.execute(context.player(), packet.entityId)
         }
         PayloadTypeRegistry.clientboundPlay().register(ParryCooldown.TYPE, ParryCooldown.CODEC)
         ServerParry.sendCooldown = ServerPlayNetworking::send
