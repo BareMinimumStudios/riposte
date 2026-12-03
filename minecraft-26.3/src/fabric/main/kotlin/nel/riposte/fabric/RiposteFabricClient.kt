@@ -1,5 +1,6 @@
 package nel.riposte.fabric
 
+import nel.riposte.BetterCombatSwing
 import nel.riposte.CombatAnimationPlayer
 import nel.riposte.CombatAnimation
 import nel.riposte.ExecuteFinisher
@@ -45,7 +46,7 @@ class RiposteFabricClient : ClientModInitializer {
                 }
             }
             while (parry.consumeClick()) {
-                if (client.player != null && client.gui.screen() == null && ClientPlayNetworking.canSend(ParryRequest.TYPE)) {
+                if (!BetterCombatSwing.isActive(client) && client.player != null && client.gui.screen() == null && ClientPlayNetworking.canSend(ParryRequest.TYPE)) {
                     ClientPlayNetworking.send(ParryRequest)
                 }
             }

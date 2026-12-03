@@ -60,7 +60,7 @@ Install the Riposte JAR that matches your Minecraft version and loader. All buil
 | 26.3 | Fabric | 25 | [Trinkets Updated](https://modrinth.com/mod/trinkets-updated), [Player Animation Library](https://modrinth.com/mod/player-animation-library) |
 | 26.3 | NeoForge | 25 | [KotlinLangForge](https://modrinth.com/mod/kotlin-lang-forge), [Trinkets Updated](https://modrinth.com/mod/trinkets-updated), [Player Animation Library](https://modrinth.com/mod/player-animation-library) |
 
-Use matching Riposte builds on the client and server. [Mod Menu](https://modrinth.com/mod/modmenu) is optional on Fabric. [Better Combat](https://modrinth.com/mod/better-combat) is optional. The 1.20.1 and 1.21.1 builds wait for its weapon swing to finish before accepting parry input.
+Use matching Riposte builds on the client and server. [Mod Menu](https://modrinth.com/mod/modmenu) is optional on Fabric. [Better Combat](https://modrinth.com/mod/better-combat) is optional. Riposte waits for Better Combat’s weapon swing to finish before accepting parry input.
 
 ## Make it your own
 

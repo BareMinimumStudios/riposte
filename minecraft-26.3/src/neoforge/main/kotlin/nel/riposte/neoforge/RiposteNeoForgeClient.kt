@@ -1,5 +1,6 @@
 package nel.riposte.neoforge
 
+import nel.riposte.BetterCombatSwing
 import nel.riposte.CombatAnimationPlayer
 import nel.riposte.CombatAnimation
 import nel.riposte.ExecuteFinisher
@@ -57,7 +58,7 @@ internal object RiposteNeoForgeClient {
                 }
             }
             while (parry.consumeClick()) {
-                if (client.player != null && client.gui.screen() == null) ClientPacketDistributor.sendToServer(ParryRequest)
+                if (!BetterCombatSwing.isActive(client) && client.player != null && client.gui.screen() == null) ClientPacketDistributor.sendToServer(ParryRequest)
             }
         }
     }
