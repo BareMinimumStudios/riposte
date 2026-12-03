@@ -134,6 +134,31 @@ internal object ServerParry {
         return true
     }
 
+    fun modifyDamage(target: LivingEntity, source: DamageSource, amount: Float): Float {
+        if (amount <= 0f) return amount
+        val settings = RiposteSettings.main.accessories
+        val attacker = source.entity as? ServerPlayer
+        var modified = amount
+        if (attacker != null) {
+            if (equipped(attacker, Accessory.HONORABLE_CAPE)) {
+                modified *= settings.honorableCape.damageDealtMultiplier.toFloat()
+            }
+            val state = states[attacker]
+            if (source.directEntity === attacker && state?.counterTarget == target.uuid &&
+                now() <= state.counterUntil && equipped(attacker, Accessory.BLOODLUSTFUL_RING)
+            ) {
+                modified *= settings.bloodlustfulRing.kickDamageMultiplier.toFloat()
+            }
+        }
+        if (target is ServerPlayer && equipped(target, Accessory.BLOODLUSTFUL_RING)) {
+            modified *= settings.bloodlustfulRing.damageTakenMultiplier.toFloat()
+        }
+        return modified
+    }
+
+    fun preventsKnockback(target: LivingEntity): Boolean =
+        target is ServerPlayer && (equipped(target, Accessory.COPPER_GUARD) || equipped(target, Accessory.VOID_GUARD))
+
     fun onDamageDealt(target: LivingEntity, source: DamageSource, amount: Float) {
         val config = RiposteSettings.main
         if (!config.kickCombo || amount <= 0f) return
@@ -192,7 +217,7 @@ internal object ServerParry {
     }
 
     private fun knockBack(target: LivingEntity, player: ServerPlayer, strength: Double, source: DamageSource, amount: Float) {
-        if (strength <= 0.0) return
+        if (strength <= 0.0 || preventsKnockback(target)) return
         val x = player.x - target.x
         val z = player.z - target.z
         if (!RiposteSettings.main.enforceKnockback) {

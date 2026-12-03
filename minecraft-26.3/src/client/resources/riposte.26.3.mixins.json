@@ -2,6 +2,7 @@
   "required": true,
   "package": "nel.riposte.mixin",
   "compatibilityLevel": "JAVA_25",
+  "mixins": ["AccessoryCombatMixin"],
   "client": ["CombatCameraMixin", "OutlineRendererMixin"],
   "injectors": {"defaultRequire": 1}
 }
