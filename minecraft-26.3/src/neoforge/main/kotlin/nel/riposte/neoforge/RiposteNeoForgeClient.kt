@@ -1,6 +1,8 @@
 package nel.riposte.neoforge
 
 import nel.riposte.BetterCombatSwing
+import nel.riposte.canCameraParry
+import nel.riposte.client.config.RiposteClientConfig.ExecutionMode
 import nel.riposte.CombatAnimationPlayer
 import nel.riposte.CombatAnimation
 import nel.riposte.ExecuteFinisher
@@ -13,6 +15,9 @@ import nel.riposte.RiposteSettings
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
 import net.minecraft.resources.Identifier
+import net.minecraft.world.InteractionHand
+import net.minecraft.world.phys.EntityHitResult
+import net.neoforged.neoforge.client.event.InputEvent
 import net.neoforged.bus.api.IEventBus
 import net.neoforged.neoforge.client.event.ClientTickEvent
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent
@@ -44,6 +49,16 @@ internal object RiposteNeoForgeClient {
             event.register(parry)
             event.register(finisher)
         }
+        NeoForge.EVENT_BUS.addListener<InputEvent.InteractionKeyMappingTriggered> { event ->
+            if (!event.isUseItem || event.hand != InteractionHand.MAIN_HAND) return@addListener
+            val client = Minecraft.getInstance()
+            val hit = client.hitResult as? EntityHitResult ?: return@addListener
+            if (canCameraParry(client, hit.entity)) {
+                ClientPacketDistributor.sendToServer(ParryRequest)
+                event.isCanceled = true
+                event.setSwingHand(false)
+            }
+        }
         NeoForge.EVENT_BUS.addListener<ClientTickEvent.Post> {
             val client = Minecraft.getInstance()
             if (client.player == null) {
@@ -58,7 +73,7 @@ internal object RiposteNeoForgeClient {
                 }
             }
             while (parry.consumeClick()) {
-                if (!BetterCombatSwing.isActive(client) && client.player != null && client.gui.screen() == null) ClientPacketDistributor.sendToServer(ParryRequest)
+                if (RiposteSettings.client.parryActivation == ExecutionMode.KEYBIND && !BetterCombatSwing.isActive(client) && client.player != null && client.gui.screen() == null) ClientPacketDistributor.sendToServer(ParryRequest)
             }
         }
     }

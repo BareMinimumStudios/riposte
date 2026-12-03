@@ -79,7 +79,7 @@ Use matching Riposte builds on the client and server. [Mod Menu](https://modrint
 
 - **Server** controls the parry window, cooldown, multi-parry, parrying while using an item, knockback, deflection, kick timing, and finisher eligibility. It also controls accessory effects that depend on server rules.
 - **Client** controls key bindings in Minecraft’s Controls menu and visual preferences such as camera recoil, FOV changes, combat flash, and the cooldown HUD in Riposte’s config. Turn off **Show Cooldown HUD** to hide the meter. **F1** hides Riposte’s HUD and finisher prompt with the rest of Minecraft’s HUD.
-- On 1.21.1, both loaders offer **Camera** parry activation as an alternative to the default keybind. It triggers when you right-click an entity in range. The 1.21.1 builds support hitstop and success-parry cooldown refunds.
+- On 1.21.1 and 26.3, both loaders offer **Camera** parry activation as an alternative to the default keybind. It triggers when you right-click an entity in range. The 1.21.1 builds support hitstop and success-parry cooldown refunds.
 
 ## Build from source
 

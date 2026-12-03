@@ -21,6 +21,8 @@ internal object ParryCooldownOverlay {
         duration = packet.duration
     }
 
+    fun isReady(): Boolean = startedAt?.let { now() - it >= duration } ?: true
+
     fun reset() {
         wasCharging = false
         startedAt = null

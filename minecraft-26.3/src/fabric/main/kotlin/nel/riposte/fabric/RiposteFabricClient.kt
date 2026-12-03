@@ -1,6 +1,8 @@
 package nel.riposte.fabric
 
 import nel.riposte.BetterCombatSwing
+import nel.riposte.canCameraParry
+import nel.riposte.client.config.RiposteClientConfig.ExecutionMode
 import nel.riposte.CombatAnimationPlayer
 import nel.riposte.CombatAnimation
 import nel.riposte.ExecuteFinisher
@@ -11,6 +13,10 @@ import nel.riposte.ParryCooldownOverlay
 import nel.riposte.ParryRequest
 import nel.riposte.RiposteSettings
 import net.fabricmc.api.ClientModInitializer
+import net.fabricmc.fabric.api.event.player.UseEntityCallback
+import net.minecraft.client.Minecraft
+import net.minecraft.world.InteractionHand
+import net.minecraft.world.InteractionResult
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
@@ -33,6 +39,14 @@ class RiposteFabricClient : ClientModInitializer {
             ParryCooldownOverlay.render(graphics)
             FinisherPromptOverlay.render(graphics, tick.getGameTimeDeltaPartialTick(true), finisher)
         }
+        UseEntityCallback.EVENT.register { _, level, hand, target, _ ->
+            if (level.isClientSide && hand == InteractionHand.MAIN_HAND &&
+                canCameraParry(Minecraft.getInstance(), target) && ClientPlayNetworking.canSend(ParryRequest.TYPE)
+            ) {
+                ClientPlayNetworking.send(ParryRequest)
+                InteractionResult.FAIL
+            } else InteractionResult.PASS
+        }
         ClientTickEvents.END_CLIENT_TICK.register { client ->
             if (client.player == null) {
                 CombatAnimationPlayer.reset()
@@ -46,7 +60,7 @@ class RiposteFabricClient : ClientModInitializer {
                 }
             }
             while (parry.consumeClick()) {
-                if (!BetterCombatSwing.isActive(client) && client.player != null && client.gui.screen() == null && ClientPlayNetworking.canSend(ParryRequest.TYPE)) {
+                if (RiposteSettings.client.parryActivation == ExecutionMode.KEYBIND && !BetterCombatSwing.isActive(client) && client.player != null && client.gui.screen() == null && ClientPlayNetworking.canSend(ParryRequest.TYPE)) {
                     ClientPlayNetworking.send(ParryRequest)
                 }
             }

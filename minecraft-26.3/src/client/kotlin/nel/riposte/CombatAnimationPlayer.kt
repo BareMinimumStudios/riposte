@@ -60,6 +60,8 @@ internal object CombatAnimationPlayer {
         RipostePalPlayback.play(controller, clip)
     }
 
+    fun isFinishing(): Boolean = track != null
+
     fun reset() {
         LethalParryOutline.clear()
         look.clear()
