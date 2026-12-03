@@ -21,13 +21,29 @@ Parry incoming attacks, counter with a kick, and finish weakened enemies with ci
 
 ## Parry, kick, finish
 
-Press **R** just before a hit lands. Strike the same attacker during the counter window to follow the parry with a kick.
+### Parry and kick
 
-![A zombie approaches and attacks, then gets parried and kicked back](docs/media/parry-and-kick.gif)
+Press **R** just before a hit lands. Strike the same attacker during the counter window to follow the parry with a kick and send them flying.
 
-Enable **Finishers** in the server config to unlock takedowns. Build progress through parries or kick combos, then press **H** when the prompt appears over a weakened enemy.
+![A zombie rushes the player, gets parried, and is knocked back by a kick](docs/media/parry-and-kick.gif)
 
-![Parrying a weakened zombie opens a sword finisher](docs/media/sword-finisher.gif)
+### Reflect a projectile
+
+Equip an **Iron Guard** in your parry slot. With projectile deflection enabled, aim at the pillager and press **R** as the bolt reaches you to send it back.
+
+![A pillager fires a crossbow bolt and the player parries it back toward the pillager](docs/media/projectile-parry.gif)
+
+### Parry fall damage
+
+Equip **Leather Socks** in your parry slot and press **R** just before you hit the ground. A successful parry cancels the fall damage and rolls through the landing.
+
+![The player falls from a height and rolls through the landing without losing health](docs/media/fall-parry.gif)
+
+### Finish a weakened enemy
+
+Enable **Finishers** in the server config. Build progress with successful parries or kick combos, then press **H** when the finisher prompt appears over an eligible enemy.
+
+![A weakened zombie attacks, is parried, and is taken down with a sword finisher](docs/media/sword-finisher.gif)
 
 ## Accessories
 
