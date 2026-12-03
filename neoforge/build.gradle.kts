@@ -57,6 +57,7 @@ tasks.processResources {
         include("assets/riposte/icon.png", "assets/riposte/lang/**", "assets/riposte/models/item/**")
         include("riposte.pal.mixins.json", "assets/riposte/player_animations/**", "data/riposte/finishers/**")
         include("assets/riposte/shaders/**", "assets/minecraft/shaders/program/lethal_outline.*")
+        include("assets/riposte/particles/**", "assets/riposte/textures/particle/**")
         include("assets/riposte/textures/gui/**", "assets/riposte/sounds/**", "assets/riposte/sounds.json")
         include("assets/riposte/textures/item/**", "data/riposte/recipe/**", "data/riposte/tags/item/**")
     }

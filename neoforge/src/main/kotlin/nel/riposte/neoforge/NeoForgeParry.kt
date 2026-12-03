@@ -85,7 +85,7 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
             if (tick >= state.attackSpeedUntil) attackSpeed?.removeModifier(shulkerSpeedId)
         }
         bus.addListener<RegisterPayloadHandlersEvent> { event ->
-            val registrar = event.registrar("5")
+            val registrar = event.registrar("6")
             registrar.playToServer(ParryRequest.TYPE, ParryRequest.CODEC) { _, context ->
                 context.enqueueWork { (context.player() as? ServerPlayer)?.let(::begin) }
             }
@@ -94,6 +94,9 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
             }
             registrar.playToClient(FinisherPrompt.TYPE, FinisherPrompt.CODEC) { packet, context ->
                 context.enqueueWork { NeoForgeParryClient.setPrompt(packet) }
+            }
+            registrar.playToClient(ParryVisuals.TYPE, ParryVisuals.CODEC) { packet, context ->
+                context.enqueueWork { NeoForgeParryClient.showParryParticles(packet) }
             }
             registrar.playToClient(ParryCooldown.TYPE, ParryCooldown.CODEC) { packet, context ->
                 context.enqueueWork { NeoForgeParryClient.startCooldown(packet.duration, packet.elapsed) }
@@ -321,6 +324,7 @@ internal data class ParryAnimation(
     val entityId: Int,
     val key: String,
     val cameraTrack: FinisherCameraTrack? = null,
+    val targetId: Int = -1,
 ) : CustomPacketPayload {
     override fun type(): CustomPacketPayload.Type<ParryAnimation> = TYPE
 
@@ -330,6 +334,7 @@ internal data class ParryAnimation(
             { buffer, packet ->
                 buffer.writeVarInt(packet.entityId)
                 buffer.writeUtf(packet.key, 64)
+                buffer.writeVarInt(packet.targetId)
                 val track = packet.cameraTrack
                 buffer.writeBoolean(track != null)
                 if (track != null) {
@@ -349,6 +354,7 @@ internal data class ParryAnimation(
             { buffer ->
                 val entityId = buffer.readVarInt()
                 val key = buffer.readUtf(64)
+                val targetId = buffer.readVarInt()
                 val track = if (buffer.readBoolean()) {
                     val duration = buffer.readVarInt()
                     val trackHead = buffer.readBoolean()
@@ -360,7 +366,7 @@ internal data class ParryAnimation(
                     }
                     FinisherCameraTrack(duration, trackHead, cues)
                 } else null
-                ParryAnimation(entityId, key, track)
+                ParryAnimation(entityId, key, track, targetId)
             },
         )
     }
@@ -377,6 +383,31 @@ internal data class ParryCooldown(val duration: Long, val elapsed: Long = 0L) : 
                 buffer.writeVarLong(packet.elapsed)
             },
             { buffer -> ParryCooldown(buffer.readVarLong(), buffer.readVarLong()) },
+        )
+    }
+}
+
+internal data class ParryVisuals(
+    val position: net.minecraft.world.phys.Vec3,
+    val fall: Boolean,
+    val weapon: Boolean,
+    val heavy: Boolean,
+) : CustomPacketPayload {
+    override fun type(): CustomPacketPayload.Type<ParryVisuals> = TYPE
+
+    companion object {
+        val TYPE = CustomPacketPayload.Type<ParryVisuals>(ResourceLocation.fromNamespaceAndPath("riposte", "parry_visuals"))
+        val CODEC: StreamCodec<RegistryFriendlyByteBuf, ParryVisuals> = StreamCodec.of(
+            { buffer, packet ->
+                buffer.writeDouble(packet.position.x)
+                buffer.writeDouble(packet.position.y)
+                buffer.writeDouble(packet.position.z)
+                buffer.writeBoolean(packet.fall)
+                buffer.writeBoolean(packet.weapon)
+                buffer.writeBoolean(packet.heavy)
+            },
+            { buffer -> ParryVisuals(net.minecraft.world.phys.Vec3(buffer.readDouble(), buffer.readDouble(), buffer.readDouble()),
+                buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean()) },
         )
     }
 }

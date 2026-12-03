@@ -107,7 +107,7 @@ internal class NeoForgeFinishers(private val config: RiposteConfig.Finishers) {
         state.active = Active(target, definition)
         updatePrompt(player, state, -1)
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(
-            player, ParryAnimation(player.id, animation, FinisherCameraTrack.from(definition))
+            player, ParryAnimation(player.id, animation, FinisherCameraTrack.from(definition), target.id)
         )
     }
 
@@ -132,6 +132,7 @@ internal class NeoForgeFinishers(private val config: RiposteConfig.Finishers) {
                 player.distanceToSqr(target) > 36.0 || active.tick >= active.definition.total_duration_ticks
             ) {
                 state.active = null
+                PacketDistributor.sendToPlayer(player, ParryAnimation(player.id, "finisher_stop"))
             } else {
                 active.tick++
                 player.setDeltaMovement(0.0, player.deltaMovement.y, 0.0)

@@ -5,6 +5,7 @@ import nel.riposte.config.RiposteConfig
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
+import net.minecraft.core.particles.SimpleParticleType
 import net.minecraft.world.item.CreativeModeTab
 import net.minecraft.world.item.CreativeModeTabs
 import net.minecraft.world.item.TooltipFlag
@@ -37,6 +38,7 @@ class NeoForgeRiposte(bus: IEventBus) {
             }
         }
         sounds.register(bus)
+        particles.register(bus)
         NeoForge.EVENT_BUS.addListener(NeoForgeLoot::addAccessoryDrops)
         NeoForgeParry(config).register(bus)
         if (FMLEnvironment.dist == Dist.CLIENT) NeoForgeParryClient.register(bus)
@@ -49,6 +51,9 @@ class NeoForgeRiposte(bus: IEventBus) {
 
         private val items = DeferredRegister.createItems(ID)
         private val tabs = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ID)
+        private val particles = DeferredRegister.create(Registries.PARTICLE_TYPE, ID)
+        internal val parryTrail = particles.register("parry_trail") { -> SimpleParticleType(false) }
+        internal val parryTrailLight = particles.register("parry_trail_light") { -> SimpleParticleType(false) }
         private val sounds = DeferredRegister.create(Registries.SOUND_EVENT, ID)
 
         init {

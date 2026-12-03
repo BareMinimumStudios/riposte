@@ -17,6 +17,9 @@ Release notes follow [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.
 
 ### Fixed
 
+- Made NeoForge finisher camera lock and parry particle settings affect gameplay.
+- Made the NeoForge first-person animation toggle apply during PAL playback.
+
 - Ported hitstop, successful-parry cooldown refunds, and additional accessory effects to NeoForge.
 - Blocked parry input during Better Combat weapon swings on both loaders.
 

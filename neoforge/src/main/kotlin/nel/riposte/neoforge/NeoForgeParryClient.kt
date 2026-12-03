@@ -22,6 +22,8 @@ import nel.riposte.ParryCameraMotion
 import nel.riposte.FinisherCameraOffset
 import nel.riposte.client.config.RiposteClientConfig
 import net.minecraft.client.KeyMapping
+import net.minecraft.core.particles.ParticleTypes
+import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.gui.Font
 import net.minecraft.client.renderer.RenderType
@@ -61,6 +63,7 @@ internal object NeoForgeParryClient {
     private var flashAt: Long? = null
     private var parryAt: Long? = null
     private var fallParry = false
+    private val finisherLook = FinisherLook()
     private var finisherCameraTrack: FinisherCameraTrack? = null
     private val finisherEndTicks = java.util.WeakHashMap<AbstractClientPlayer, Int>()
     private var outlineUntil = 0L
@@ -72,6 +75,10 @@ internal object NeoForgeParryClient {
         bus.addListener<RegisterKeyMappingsEvent> {
             it.register(parryKey)
             it.register(finisherKey)
+        }
+        bus.addListener<RegisterParticleProvidersEvent> { event ->
+            event.registerSpriteSet(NeoForgeRiposte.parryTrail.get(), NeoForgeTrailParticle::HeavyFactory)
+            event.registerSpriteSet(NeoForgeRiposte.parryTrailLight.get(), NeoForgeTrailParticle::LightFactory)
         }
         bus.addListener<RegisterGuiLayersEvent> {
             it.registerAboveAll(ResourceLocation.fromNamespaceAndPath("riposte", "combat_hud")) { graphics, _ ->
@@ -107,6 +114,7 @@ internal object NeoForgeParryClient {
                 flashAt = null
                 parryAt = null
                 fallParry = false
+                finisherLook.clear()
                 finisherCameraTrack = null
                 finisherEndTicks.clear()
                 clearOutline(client)
@@ -286,6 +294,45 @@ internal object NeoForgeParryClient {
         outlineUntil = now() + config.lethalShaderDurationMs.coerceAtLeast(0)
     }
 
+    fun showParryParticles(packet: ParryVisuals) {
+        val level = Minecraft.getInstance().level ?: return
+        val settings = config.particles
+        val (x, y, z) = packet.position.let { Triple(it.x, it.y, it.z) }
+        if (packet.fall) {
+            if (!settings.parryFallParticle) return
+            repeat(36) { index ->
+                val angle = index * (Math.PI * 2 / 36.0)
+                val dx = kotlin.math.cos(angle)
+                val dz = kotlin.math.sin(angle)
+                level.addParticle(ParticleTypes.CLOUD, x + dx * 1.5, y + 0.2, z + dz * 1.5, dx * 0.2, 0.1, dz * 0.2)
+                level.addParticle(ParticleTypes.POOF, x + dx * 1.5, y + 0.2, z + dz * 1.5, dx * 0.2, 0.1, dz * 0.2)
+            }
+            return
+        }
+        val random = level.random
+        if (settings.particleNormal) repeat(settings.normalParticleCount.coerceAtLeast(0)) {
+            val velocity = settings.normalParticleVelocity
+            level.addParticle(ParticleTypes.FIREWORK, x, y, z,
+                random.nextGaussian() * velocity, random.nextGaussian() * velocity, random.nextGaussian() * velocity)
+        }
+        if (packet.weapon && settings.particleHeavy) {
+            val trail = if (packet.heavy) NeoForgeRiposte.parryTrail.get() else NeoForgeRiposte.parryTrailLight.get()
+            repeat(settings.heavyParticleCount.coerceAtLeast(0)) {
+                val velocity = settings.heavyParticleVelocity
+                level.addParticle(trail, x, y, z, (random.nextDouble() - 0.5) * velocity,
+                    (random.nextDouble() - 0.5) * velocity, (random.nextDouble() - 0.5) * velocity)
+            }
+        }
+    }
+
+    fun updateFinisherLook(): Boolean {
+        val client = Minecraft.getInstance()
+        val player = client.player ?: return false
+        val settings = config.addons.finishers
+        return finisherLook.update(player, settings.cameraLock, settings.cameraCenterPanningDurationMs, now(),
+            client.timer.getGameTimeDeltaPartialTick(true))
+    }
+
     private fun now(): Long = System.nanoTime() / 1_000_000
 
     fun animate(packet: ParryAnimation) {
@@ -295,6 +342,10 @@ internal object NeoForgeParryClient {
             when (packet.key) {
                 "lethal_outline" -> { startOutline(client); return }
                 "finisher_flash" -> { flashAt = now(); return }
+                "finisher_stop" -> {
+                    finisherLook.finish(player, now())
+                    return
+                }
 
             }
         }
@@ -316,9 +367,16 @@ internal object NeoForgeParryClient {
         val animation = PlayerAnimResources.getAnimation(id) ?: return
         val playback = controller(player) ?: return
         packet.cameraTrack?.let { finisherEndTicks[player] = player.tickCount + it.duration }
-        if (player === client.player) finisherCameraTrack = packet.cameraTrack
-        if (player === client.player && config.firstPersonAnimations) {
-            playback.setFirstPersonModeHandler(RipostePalPlayback::firstPersonMode)
+        if (player === client.player) {
+            finisherCameraTrack = packet.cameraTrack
+            packet.cameraTrack?.takeIf { packet.targetId >= 0 }?.let {
+                finisherLook.start(player, packet.targetId, it.duration, now())
+            }
+        }
+        if (player === client.player) {
+            playback.setFirstPersonModeHandler { controller ->
+                if (config.firstPersonAnimations) RipostePalPlayback.firstPersonMode(controller) else FirstPersonMode.NONE
+            }
             playback.setFirstPersonConfiguration(FirstPersonConfiguration(true, true, true, true))
         }
         RipostePalPlayback.play(playback, animation)
