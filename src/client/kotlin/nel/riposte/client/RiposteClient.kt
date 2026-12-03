@@ -502,14 +502,14 @@ class RiposteClient : ClientModInitializer {
 
             if (CLIENT_CONFIG.firstPersonAnimations) {
                 playback.setFirstPersonModeHandler(RipostePalPlayback::firstPersonMode)
-                playback.setFirstPersonConfiguration(if (FPMCompat.isFpmEnabled) {
+                playback.setFirstPersonConfiguration(if (FPMCompat.isFpmEnabled || ParryAnimations.hidesFirstPersonHands(name)) {
                     FirstPersonConfiguration(false, false, false, false)
                 } else FirstPersonConfiguration(true, showLeft, true, showLeft))
             } else {
                 playback.setFirstPersonMode(FirstPersonMode.NONE)
                 playback.setFirstPersonConfiguration(FirstPersonConfiguration(false, false, false, false))
             }
-            RipostePalPlayback.play(playback, animation)
+            RipostePalPlayback.play(playback, animation, name)
         }
     }
 

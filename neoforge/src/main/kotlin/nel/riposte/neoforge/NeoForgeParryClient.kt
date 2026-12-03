@@ -378,8 +378,9 @@ internal object NeoForgeParryClient {
             playback.setFirstPersonModeHandler { controller ->
                 if (config.firstPersonAnimations) RipostePalPlayback.firstPersonMode(controller) else FirstPersonMode.NONE
             }
-            playback.setFirstPersonConfiguration(FirstPersonConfiguration(true, true, true, true))
+            val showHands = !ParryAnimations.hidesFirstPersonHands(packet.key)
+            playback.setFirstPersonConfiguration(FirstPersonConfiguration(showHands, showHands, showHands, showHands))
         }
-        RipostePalPlayback.play(playback, animation)
+        RipostePalPlayback.play(playback, animation, packet.key)
     }
 }

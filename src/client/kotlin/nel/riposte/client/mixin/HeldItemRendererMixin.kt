@@ -2,6 +2,7 @@ package nel.riposte.client.mixin
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation
+import nel.riposte.RipostePalPlayback
 import nel.riposte.client.RiposteClient
 import nel.riposte.client.compat.FPMCompat
 import net.minecraft.client.MinecraftClient
@@ -54,10 +55,12 @@ abstract class HeldItemRendererMixin {
         original: Operation<Void>,
     ) {
         val animation = if (player === MinecraftClient.getInstance().player &&
-            RiposteClient.CLIENT_CONFIG.firstPersonAnimations && !FPMCompat.isFpmEnabled && !item.isEmpty
+            RiposteClient.CLIENT_CONFIG.firstPersonAnimations && !FPMCompat.isFpmEnabled
         ) RiposteClient.getAnimationContainer(player)?.takeIf { it.isActive } else null
 
-        if (animation == null) {
+        if (animation != null && RipostePalPlayback.hidesFirstPersonHands(animation)) return
+
+        if (animation == null || item.isEmpty) {
             original.call(player, tickDelta, pitch, hand, swingProgress, item, equipProgress, matrices, vertexConsumers, light)
             return
         }

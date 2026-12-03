@@ -33,6 +33,7 @@ Release notes follow [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.
 - Fixed lethal parry outline cleanup and aligned camera, held-item, and armor animation timing across loaders.
 - Fixed repeated hits bypassing a successful parry for Spore's Spitter.
 - Made Riposte's HUD and finisher prompt respect F1.
+- Kept hands and held items out of the first-person view during parry animations.
 
 ### Removed
 

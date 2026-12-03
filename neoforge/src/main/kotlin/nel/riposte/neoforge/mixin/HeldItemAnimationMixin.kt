@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
+import nel.riposte.RipostePalPlayback
 import nel.riposte.neoforge.NeoForgeParryClient
 import net.minecraft.client.Minecraft
 import net.minecraft.client.player.AbstractClientPlayer
@@ -55,6 +56,8 @@ abstract class HeldItemAnimationMixin {
         val animation = if (player === Minecraft.getInstance().player) {
             NeoForgeParryClient.firstPersonAnimation(player)
         } else null
+        if (animation != null && RipostePalPlayback.hidesFirstPersonHands(animation)) return
+
         if (animation == null || item.isEmpty) {
             original.call(player, partialTick, pitch, hand, swing, item, equip, pose, buffers, light)
             return

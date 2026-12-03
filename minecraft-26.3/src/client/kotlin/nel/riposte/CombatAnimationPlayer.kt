@@ -68,9 +68,12 @@ internal object CombatAnimationPlayer {
             controller.setFirstPersonModeHandler {
                 if (RiposteSettings.client.firstPersonAnimations) RipostePalPlayback.firstPersonMode(it) else FirstPersonMode.NONE
             }
-            controller.setFirstPersonConfiguration(FirstPersonConfiguration(true, true, true, true, true))
+            val showHands = !ParryAnimations.hidesFirstPersonHands(packet.clip)
+            controller.setFirstPersonConfiguration(
+                FirstPersonConfiguration(showHands, showHands, showHands, showHands, showHands),
+            )
         }
-        RipostePalPlayback.play(controller, clip)
+        RipostePalPlayback.play(controller, clip, packet.clip)
     }
 
     fun isFinishing(): Boolean = track != null

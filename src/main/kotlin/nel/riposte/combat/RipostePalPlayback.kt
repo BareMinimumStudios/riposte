@@ -6,10 +6,10 @@ import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode
 import java.util.WeakHashMap
 
 object RipostePalPlayback {
-    private val clips = WeakHashMap<Animation, Unit>()
+    private val clips = WeakHashMap<Animation, Boolean>()
 
-    fun play(controller: AnimationController, clip: Animation) {
-        clips[clip] = Unit
+    fun play(controller: AnimationController, clip: Animation, clipName: String) {
+        clips[clip] = ParryAnimations.hidesFirstPersonHands(clipName)
         controller.triggerAnimation(clip)
     }
 
@@ -21,6 +21,11 @@ object RipostePalPlayback {
         val clip = controller.currentAnimation?.animation() ?: return null
         if (!controller.isActive || !owns(clip)) return null
         return controller.animationTicks - (controller.animationData?.partialTick ?: 0f) + partialTick
+    }
+
+    fun hidesFirstPersonHands(controller: AnimationController): Boolean {
+        val clip = controller.currentAnimation?.animation() ?: return false
+        return clips[clip] == true && controller.isActive && firstPersonMode(controller) != FirstPersonMode.NONE
     }
 
     fun firstPersonMode(controller: AnimationController): FirstPersonMode {

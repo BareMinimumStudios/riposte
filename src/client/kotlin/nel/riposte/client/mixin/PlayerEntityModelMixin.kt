@@ -1,5 +1,6 @@
 package nel.riposte.client.mixin
 
+import nel.riposte.RipostePalPlayback
 import nel.riposte.client.RiposteClient
 import nel.riposte.client.compat.FPMCompat
 import net.minecraft.client.MinecraftClient
@@ -55,8 +56,11 @@ class PlayerEntityModelMixin {
                     model.hat.visible = false
                     model.body.visible = false
                     model.jacket.visible = false
-                    model.leftArm.visible = RiposteClient.renderLeftArm
-                    model.leftSleeve.visible = RiposteClient.renderLeftArm
+                    val showHands = !RiposteClient.CLIENT_CONFIG.firstPersonAnimations || !RipostePalPlayback.hidesFirstPersonHands(playback)
+                    model.rightArm.visible = showHands
+                    model.rightSleeve.visible = showHands
+                    model.leftArm.visible = showHands && RiposteClient.renderLeftArm
+                    model.leftSleeve.visible = showHands && RiposteClient.renderLeftArm
                     model.leftLeg.visible = false
                     model.leftPants.visible = false
                     model.rightLeg.visible = false
