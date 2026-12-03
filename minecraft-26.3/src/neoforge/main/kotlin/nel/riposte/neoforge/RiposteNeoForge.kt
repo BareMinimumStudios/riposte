@@ -1,6 +1,7 @@
 package nel.riposte.neoforge
 
 import nel.riposte.Accessory
+import nel.riposte.ParryRequest
 import nel.riposte.RiposteSettings
 import nel.riposte.ServerParry
 import nel.riposte.accessoryTabId
@@ -16,6 +17,7 @@ import net.neoforged.bus.api.IEventBus
 import net.neoforged.fml.common.Mod
 import net.neoforged.neoforge.common.NeoForge
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent
 import net.neoforged.neoforge.registries.DeferredRegister
 import net.neoforged.neoforge.registries.RegisterEvent
 import java.util.function.Supplier
@@ -28,7 +30,12 @@ class RiposteNeoForge(bus: IEventBus) {
             val player = event.entity as? ServerPlayer ?: return@addListener
             if (ServerParry.preventsDamage(player, event.source)) event.isCanceled = true
         }
-        if (FMLEnvironment.getDist() == Dist.CLIENT) RiposteSettings.registerClient()
+        bus.addListener<RegisterPayloadHandlersEvent> { event ->
+            event.registrar("1").playToServer(ParryRequest.TYPE, ParryRequest.CODEC) { _, context ->
+                (context.player() as? ServerPlayer)?.let(ServerParry::begin)
+            }
+        }
+        if (FMLEnvironment.getDist() == Dist.CLIENT) RiposteNeoForgeClient.register(bus)
         bus.addListener<RegisterEvent> { event ->
             if (event.registryKey == Registries.ATTRIBUTE) registerAccessoryAttributes()
         }

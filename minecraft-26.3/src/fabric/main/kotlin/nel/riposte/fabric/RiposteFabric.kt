@@ -1,12 +1,15 @@
 package nel.riposte.fabric
 
 import nel.riposte.Accessory
+import nel.riposte.ParryRequest
 import nel.riposte.RiposteSettings
 import nel.riposte.ServerParry
 import nel.riposte.accessoryTabId
 import nel.riposte.createAccessoryTab
 import nel.riposte.registerAccessoryAttributes
 import net.fabricmc.api.ModInitializer
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab
 import net.minecraft.server.level.ServerPlayer
@@ -18,6 +21,10 @@ class RiposteFabric : ModInitializer {
         RiposteSettings.registerCommon()
         ServerLivingEntityEvents.ALLOW_DAMAGE.register { entity, source, _ ->
             entity !is ServerPlayer || !ServerParry.preventsDamage(entity, source)
+        }
+        PayloadTypeRegistry.serverboundPlay().register(ParryRequest.TYPE, ParryRequest.CODEC)
+        ServerPlayNetworking.registerGlobalReceiver(ParryRequest.TYPE) { _, context ->
+            ServerParry.begin(context.player())
         }
         registerAccessoryAttributes()
         for (accessory in Accessory.entries) {

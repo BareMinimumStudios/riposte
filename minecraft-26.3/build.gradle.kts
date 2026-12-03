@@ -64,6 +64,7 @@ cloche {
     }
 
     fabric {
+        includedClient { }
         loaderVersion = "0.19.5"
         dependencies {
             fabricApi("0.168.0")
