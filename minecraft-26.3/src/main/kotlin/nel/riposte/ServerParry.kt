@@ -221,7 +221,8 @@ internal object ServerParry {
 
     private fun item(accessory: Accessory) = BuiltInRegistries.ITEM.getOrThrow(accessory.key).value()
 
-    fun animate(player: ServerPlayer, clip: String) = sendAnimation(player, CombatAnimation(player.id, clip))
+    fun animate(player: ServerPlayer, clip: String, track: FinisherCameraTrack? = null, targetId: Int = -1) =
+        sendAnimation(player, CombatAnimation(player.id, clip, track, targetId))
 
     private fun now(): Long = System.nanoTime() / 1_000_000
 }

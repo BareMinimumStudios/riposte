@@ -92,7 +92,7 @@ internal object ServerFinishers {
         state.charges.remove(target)
         state.active = Active(target, definition)
         updatePrompt(player, state, -1)
-        ServerParry.animate(player, clip)
+        ServerParry.animate(player, clip, FinisherCameraTrack.from(definition), target.id)
         return true
     }
 

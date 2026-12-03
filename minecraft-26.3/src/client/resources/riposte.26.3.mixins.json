@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "nel.riposte.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["CombatCameraMixin"],
+  "injectors": {"defaultRequire": 1}
+}

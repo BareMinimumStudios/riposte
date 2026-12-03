@@ -34,6 +34,7 @@ class RiposteFabricClient : ClientModInitializer {
         }
         ClientTickEvents.END_CLIENT_TICK.register { client ->
             if (client.player == null) {
+                CombatAnimationPlayer.reset()
                 ParryCooldownOverlay.reset()
                 FinisherPromptOverlay.targetId = -1
             }

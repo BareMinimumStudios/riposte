@@ -46,6 +46,7 @@ internal object RiposteNeoForgeClient {
         NeoForge.EVENT_BUS.addListener<ClientTickEvent.Post> {
             val client = Minecraft.getInstance()
             if (client.player == null) {
+                CombatAnimationPlayer.reset()
                 ParryCooldownOverlay.reset()
                 FinisherPromptOverlay.targetId = -1
             }

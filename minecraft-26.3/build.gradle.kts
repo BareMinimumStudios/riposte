@@ -70,6 +70,7 @@ cloche {
 
     fabric {
         includedClient { }
+        mixins.from("src/client/resources/riposte.26.3.mixins.json")
         loaderVersion = "0.19.5"
         dependencies {
             fabricApi("0.168.0")
@@ -88,6 +89,7 @@ cloche {
     }
 
     neoforge {
+        mixins.from("src/client/resources/riposte.26.3.mixins.json")
         loaderVersion = "26.3.0.119"
         dependencies {
             implementation("maven.modrinth:fzzy-config:FS7j9uST")

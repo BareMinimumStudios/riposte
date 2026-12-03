@@ -12,6 +12,11 @@ import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.resources.Identifier
 
 internal object CombatAnimationPlayer {
+    private val look = FinisherLook()
+    private var track: FinisherCameraTrack? = null
+    private var parryAt: Long? = null
+    private var fallParry = false
+
     private val layerId = Identifier.fromNamespaceAndPath("riposte", "combat")
 
     fun register() {
@@ -25,12 +30,24 @@ internal object CombatAnimationPlayer {
         val player = client.level?.getEntity(packet.entityId) as? AbstractClientPlayer ?: return
         val controller = PlayerAnimationAccess.getPlayerAnimationLayer(player, layerId) as? PlayerAnimationController ?: return
         if (packet.clip == "finisher_stop") {
+            if (player === client.player) {
+                look.finish(player, now())
+                track = null
+            }
             controller.stopTriggeredAnimation()
             return
         }
         val id = Identifier.tryBuild("riposte", packet.clip) ?: return
         val clip = PlayerAnimResources.getAnimation(id) ?: return
         if (player === client.player) {
+            track = packet.cameraTrack
+            packet.cameraTrack?.takeIf { packet.targetId >= 0 }?.let {
+                look.start(player, packet.targetId, it.duration, now())
+            }
+            if (packet.clip == ParryAnimations.FALL || packet.clip in ParryAnimations.ground) {
+                parryAt = now()
+                fallParry = packet.clip == ParryAnimations.FALL
+            }
             controller.setFirstPersonModeHandler {
                 if (RiposteSettings.client.firstPersonAnimations) RipostePalPlayback.firstPersonMode(it) else FirstPersonMode.NONE
             }
@@ -38,4 +55,31 @@ internal object CombatAnimationPlayer {
         }
         RipostePalPlayback.play(controller, clip)
     }
+
+    fun reset() {
+        look.clear()
+        track = null
+        parryAt = null
+    }
+
+    fun updateLook(player: AbstractClientPlayer, partialTick: Float) {
+        val config = RiposteSettings.client.addons.finishers
+        look.update(player, config.cameraLock, config.cameraCenterPanningDurationMs, now(), partialTick)
+    }
+
+    fun cameraOffset(player: AbstractClientPlayer, partialTick: Float, firstPerson: Boolean): FinisherCameraOffset? {
+        val config = RiposteSettings.client
+        val track = track
+        if (track != null) {
+            val controller = PlayerAnimationAccess.getPlayerAnimationLayer(player, layerId) as? PlayerAnimationController
+                ?: return null
+            val tick = RipostePalPlayback.equipmentAnimationAge(controller, partialTick) ?: return null
+            val head = if (firstPerson && track.trackHead) controller.getBone("head") else null
+            return track.sample(tick, firstPerson, config, Math.toDegrees(head?.rotation?.x?.toDouble() ?: 0.0).toFloat(),
+                Math.toDegrees(head?.rotation?.y?.toDouble() ?: 0.0).toFloat())
+        }
+        return parryAt?.let { ParryCameraMotion.sample(it, now(), fallParry, config) }
+    }
+
+    private fun now(): Long = System.nanoTime() / 1_000_000
 }

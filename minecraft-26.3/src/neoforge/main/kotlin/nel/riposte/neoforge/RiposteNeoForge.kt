@@ -54,7 +54,7 @@ class RiposteNeoForge(bus: IEventBus) {
         ServerFinishers.sendPrompt = { player, packet -> PacketDistributor.sendToPlayer(player, packet) }
         ServerParry.sendCooldown = { player, packet -> PacketDistributor.sendToPlayer(player, packet) }
         bus.addListener<RegisterPayloadHandlersEvent> { event ->
-            val registrar = event.registrar("4")
+            val registrar = event.registrar("5")
             registrar.playToClient(CombatAnimation.TYPE, CombatAnimation.CODEC)
             registrar.playToClient(FinisherPrompt.TYPE, FinisherPrompt.CODEC)
             registrar.playToServer(ExecuteFinisher.TYPE, ExecuteFinisher.CODEC) { packet, context ->
