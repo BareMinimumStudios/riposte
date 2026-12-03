@@ -5,6 +5,7 @@ interface FinisherData {
     val finisherTargetId: Int
     val finisherTick: Int
     var activeFinisherId: String?
+    var finisherVisuals: FinisherVisuals?
 
     fun startFinisher(targetId: Int, finisherId: String?)
     fun cancelFinisher()

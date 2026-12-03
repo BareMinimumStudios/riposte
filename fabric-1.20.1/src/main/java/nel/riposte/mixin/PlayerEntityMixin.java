@@ -157,29 +157,38 @@ public class PlayerEntityMixin implements ParryData, FinisherData {
         }
     }
 
+    @Unique private nel.riposte.FinisherVisuals riposte$finisherVisuals;
+
+    @Override
+    public nel.riposte.FinisherVisuals getFinisherVisuals() {
+        return this.riposte$finisherVisuals;
+    }
+
+    @Override
+    public void setFinisherVisuals(nel.riposte.FinisherVisuals visuals) {
+        this.riposte$finisherVisuals = visuals;
+    }
+
     @Override
     public void startFinisher(int targetId, String finisherId) {
         PlayerEntity player = (PlayerEntity) (Object) this;
+        FinisherDefinition definition = player.getWorld().isClient ? null : FinisherLoader.getFinisherById(finisherId);
+        if (!player.getWorld().isClient && definition == null) return;
 
         this.riposte$isExecutingFinisher = true;
         this.riposte$finisherTargetId = targetId;
         this.riposte$finisherTick = 0;
         this.riposte$activeFinisherId = finisherId;
 
-        if (!player.getWorld().isClient) {
-            for (ServerPlayerEntity tracker : PlayerLookup.tracking(player)) {
+        if (definition != null) {
+            var visuals = nel.riposte.FinisherVisuals.from(definition);
+            for (ServerPlayerEntity viewer : riposte$finisherViewers(player)) {
                 PacketByteBuf buf = PacketByteBufs.create();
                 buf.writeUuid(player.getUuid());
                 buf.writeInt(targetId);
                 buf.writeString(finisherId);
-                ServerPlayNetworking.send(tracker, Riposte.START_FINISHER_ANIM_PACKET, buf);
-            }
-            if (player instanceof ServerPlayerEntity serverPlayer) {
-                PacketByteBuf buf = PacketByteBufs.create();
-                buf.writeUuid(player.getUuid());
-                buf.writeInt(targetId);
-                buf.writeString(finisherId);
-                ServerPlayNetworking.send(serverPlayer, Riposte.START_FINISHER_ANIM_PACKET, buf);
+                visuals.write(buf);
+                ServerPlayNetworking.send(viewer, Riposte.START_FINISHER_ANIM_PACKET, buf);
             }
         }
     }
@@ -188,10 +197,26 @@ public class PlayerEntityMixin implements ParryData, FinisherData {
     public void cancelFinisher() {
         if (this.riposte$isExecutingFinisher) {
             this.riposte$postFinisherInvulnTicks = 8;
+            PlayerEntity player = (PlayerEntity) (Object) this;
+            if (!player.getWorld().isClient) {
+                for (ServerPlayerEntity viewer : riposte$finisherViewers(player)) {
+                    var buf = PacketByteBufs.create();
+                    buf.writeUuid(player.getUuid());
+                    ServerPlayNetworking.send(viewer, Riposte.STOP_FINISHER_ANIM_PACKET, buf);
+                }
+            }
         }
         this.riposte$isExecutingFinisher = false;
         this.riposte$finisherTick = 0;
         this.riposte$activeFinisherId = "";
+        this.riposte$finisherVisuals = null;
+    }
+
+    @Unique
+    private java.util.Set<ServerPlayerEntity> riposte$finisherViewers(PlayerEntity player) {
+        var viewers = new java.util.HashSet<>(PlayerLookup.tracking(player));
+        if (player instanceof ServerPlayerEntity serverPlayer) viewers.add(serverPlayer);
+        return viewers;
     }
 
     @Inject(method = "tick", at = @At("HEAD"))
@@ -279,6 +304,11 @@ public class PlayerEntityMixin implements ParryData, FinisherData {
 
         if (this.riposte$isExecutingFinisher) {
             this.riposte$finisherTick++;
+            if (player.getWorld().isClient) {
+                var visuals = this.riposte$finisherVisuals;
+                if (visuals == null || this.riposte$finisherTick >= visuals.getCamera().getDuration()) this.cancelFinisher();
+                return;
+            }
 
             FinisherDefinition def = FinisherLoader.getFinisherById(this.riposte$activeFinisherId);
             if (def == null) {

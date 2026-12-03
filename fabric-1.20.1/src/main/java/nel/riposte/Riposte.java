@@ -178,6 +178,7 @@ public class Riposte implements ModInitializer {
 
 	public static final Identifier EXECUTE_FINISHER_PACKET = new Identifier(MOD_ID, "execute_finisher");
 	public static final Identifier START_FINISHER_ANIM_PACKET = new Identifier(MOD_ID, "start_finisher_anim");
+	public static final Identifier STOP_FINISHER_ANIM_PACKET = new Identifier(MOD_ID, "stop_finisher_anim");
 	public static final Identifier SYNC_FINISHER_GAUGE_PACKET = new Identifier(MOD_ID, "sync_finisher_gauge");
 
 	@Override

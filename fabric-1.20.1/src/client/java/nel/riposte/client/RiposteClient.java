@@ -10,8 +10,6 @@ import dev.kosmx.playerAnim.api.layered.IAnimation;
 import me.fzzyhmstrs.fzzy_config.api.ConfigApiJava;
 import me.fzzyhmstrs.fzzy_config.api.RegisterType;
 import nel.riposte.FinisherData;
-import nel.riposte.FinisherDefinition;
-import nel.riposte.FinisherLoader;
 import nel.riposte.ParryData;
 import nel.riposte.Riposte;
 import nel.riposte.client.config.RiposteClientConfig;
@@ -97,9 +95,7 @@ public class RiposteClient implements ClientModInitializer {
 	public static boolean wasExecuting = false;
 
 	public static long finisherFlashTimestamp = 0L;
-	public static long finisherRecoilTimestamp = 0L;
 	private static int lastFlashTick = -1;
-	private static int lastRecoilTick = -1;
 
 
 	public static String currentParryAnimation = "";
@@ -284,34 +280,33 @@ public class RiposteClient implements ClientModInitializer {
 			UUID playerUuid = buf.readUuid();
 			int targetId = buf.readInt();
 			String finisherId = buf.readString();
-
+			var visuals = nel.riposte.FinisherVisuals.read(buf);
 			client.execute(() -> {
-				if (client.world != null) {
-					PlayerEntity animPlayer = client.world.getPlayerByUuid(playerUuid);
-					if (animPlayer instanceof AbstractClientPlayerEntity clientPlayer) {
+				if (client.world == null) return;
+				if (!(client.world.getPlayerByUuid(playerUuid) instanceof AbstractClientPlayerEntity player)) return;
+				if (player == client.player) {
+					finisherStartTime = System.currentTimeMillis();
+					originalYaw = player.getYaw();
+					originalPitch = player.getPitch();
+					wasExecuting = true;
+				}
+				var state = (FinisherData) player;
+				state.setFinisherVisuals(visuals);
+				state.startFinisher(targetId, finisherId);
+				playFirstPersonAnimation(player, visuals.getAnimation());
+			});
+		});
 
-						FinisherDefinition def = FinisherLoader.getFinisherById(finisherId);
-						if (def == null) return;
-
-						if (animPlayer == client.player) {
-							finisherStartTime = System.currentTimeMillis();
-							originalYaw = client.player.getYaw();
-							originalPitch = client.player.getPitch();
-							wasExecuting = true;
-
-							FinisherData fData = (FinisherData) client.player;
-							if (Riposte.CONFIG.addons.finishers.finisherMode == nel.riposte.config.RiposteConfig.FinisherMode.GAUGE_METER) {
-								fData.consumeFinisherGauge(targetId, 100f);
-							} else {
-								fData.clearParryCount(targetId);
-							}
-						}
-
-						((FinisherData) clientPlayer).setActiveFinisherId(finisherId);
-						((FinisherData) clientPlayer).startFinisher(targetId, finisherId);
-
-						playFirstPersonAnimation(clientPlayer, def.animation_id);
-					}
+		ClientPlayNetworking.registerGlobalReceiver(Riposte.STOP_FINISHER_ANIM_PACKET, (client, handler, buf, responseSender) -> {
+			UUID playerUuid = buf.readUuid();
+			client.execute(() -> {
+				if (client.world == null) return;
+				if (client.world.getPlayerByUuid(playerUuid) instanceof AbstractClientPlayerEntity player) {
+					var state = (FinisherData) player;
+					if (!state.isExecutingFinisher()) return;
+					state.cancelFinisher();
+					var animation = PlayerAnimationAccess.getPlayerAssociatedData(player).get(new Identifier(Riposte.MOD_ID, "animation"));
+					if (animation instanceof ModifierLayer<?> layer) layer.setAnimation(null);
 				}
 			});
 		});
@@ -350,29 +345,13 @@ public class RiposteClient implements ClientModInitializer {
 
 			if (client.player != null) {
 				FinisherData fData = (FinisherData) client.player;
-				if (fData.isExecutingFinisher()) {
-					FinisherDefinition def = FinisherLoader.getFinisherById(fData.getActiveFinisherId());
-					if (def != null && def.timeline != null) {
-						boolean foundFlash = false;
-						boolean foundRecoil = false;
-						for (FinisherDefinition.TimelineEvent event : def.timeline) {
-							if (event.tick == fData.getFinisherTick()) {
-								if ("flash".equals(event.action)) foundFlash = true;
-								if ("camera_recoil".equals(event.action)) foundRecoil = true;
-							}
-						}
-						if (foundFlash && lastFlashTick != fData.getFinisherTick()) {
-							finisherFlashTimestamp = System.currentTimeMillis();
-							lastFlashTick = fData.getFinisherTick();
-						}
-						if (foundRecoil && lastRecoilTick != fData.getFinisherTick()) {
-							finisherRecoilTimestamp = System.currentTimeMillis();
-							lastRecoilTick = fData.getFinisherTick();
-						}
-					}
-				} else {
+				var visuals = fData.getFinisherVisuals();
+				int tick = fData.getFinisherTick();
+				if (visuals != null && visuals.getFlashTicks().contains(tick) && lastFlashTick != tick) {
+					finisherFlashTimestamp = System.currentTimeMillis();
+					lastFlashTick = tick;
+				} else if (visuals == null) {
 					lastFlashTick = -1;
-					lastRecoilTick = -1;
 				}
 
 				ParryData data = (ParryData) client.player;
