@@ -6,7 +6,7 @@ on:
         description: Publishing destination
         required: true
         type: choice
-        options: [github, modrinth, curseforge]
+        options: [github, modrinth, curseforge, all]
 
 concurrency:
   group: riposte-publish
@@ -58,16 +58,19 @@ jobs:
             echo "::error::Add notes to the first changelog section."
             exit 1
           fi
-      - name: Require storefront credential
+      - name: Require storefront credentials
         if: inputs.target != 'github'
         env:
           TARGET: ${{ inputs.target }}
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
         run: |
-          if [[ "$TARGET" == modrinth && -z "$MODRINTH_TOKEN" ]] ||
-             [[ "$TARGET" == curseforge && -z "$CURSEFORGE_TOKEN" ]]; then
-            echo "::error::Configure the credential for the selected publishing destination."
+          if [[ ( "$TARGET" == modrinth || "$TARGET" == all ) && -z "$MODRINTH_TOKEN" ]]; then
+            echo "::error::Configure MODRINTH_TOKEN for Modrinth publishing."
+            exit 1
+          fi
+          if [[ ( "$TARGET" == curseforge || "$TARGET" == all ) && -z "$CURSEFORGE_TOKEN" ]]; then
+            echo "::error::Configure CURSEFORGE_TOKEN for CurseForge publishing."
             exit 1
           fi
       - name: Publish Fabric release
@@ -83,9 +86,9 @@ jobs:
           loaders: fabric
           java: '21'
           modrinth-id: dMV6OgNj
-          modrinth-token: ${{ inputs.target == 'modrinth' && secrets.MODRINTH_TOKEN || '' }}
+          modrinth-token: ${{ (inputs.target == 'modrinth' || inputs.target == 'all') && secrets.MODRINTH_TOKEN || '' }}
           curseforge-id: '1567104'
-          curseforge-token: ${{ inputs.target == 'curseforge' && secrets.CURSEFORGE_TOKEN || '' }}
+          curseforge-token: ${{ (inputs.target == 'curseforge' || inputs.target == 'all') && secrets.CURSEFORGE_TOKEN || '' }}
           dependencies: |
             fabric-api(required){modrinth:P7dR8mSH}{curseforge:306612}
             fabric-language-kotlin(required){modrinth:fabric-language-kotlin}{curseforge:fabric-language-kotlin}
@@ -105,16 +108,16 @@ jobs:
           loaders: neoforge
           java: '21'
           modrinth-id: dMV6OgNj
-          modrinth-token: ${{ inputs.target == 'modrinth' && secrets.MODRINTH_TOKEN || '' }}
+          modrinth-token: ${{ (inputs.target == 'modrinth' || inputs.target == 'all') && secrets.MODRINTH_TOKEN || '' }}
           curseforge-id: '1567104'
-          curseforge-token: ${{ inputs.target == 'curseforge' && secrets.CURSEFORGE_TOKEN || '' }}
+          curseforge-token: ${{ (inputs.target == 'curseforge' || inputs.target == 'all') && secrets.CURSEFORGE_TOKEN || '' }}
           dependencies: |
             kotlinforforge(required){modrinth:kotlin-for-forge}{curseforge:kotlin-for-forge}
             fzzy_config(required){modrinth:fzzy-config}{curseforge:fzzy-config}
             curios(required){modrinth:curios}{curseforge:curios}
             player-animation-library(required){modrinth:player-animation-library}{curseforge:1283899}
       - name: Publish GitHub release
-        if: inputs.target == 'github'
+        if: inputs.target == 'github' || inputs.target == 'all'
         uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075 # v3.3.1
         with:
           files: |
