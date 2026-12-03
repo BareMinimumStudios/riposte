@@ -3,7 +3,8 @@
   "package": "nel.riposte.animation.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "PalLegacyRotationMixin"
+    "PalLegacyRotationMixin",
+    "PalModelPoseMixin"
   ],
   "injectors": {
     "defaultRequire": 1

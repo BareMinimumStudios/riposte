@@ -77,3 +77,27 @@ abstract class PalLegacyRotationMixin {
         args.set(0, end + delta)
     }
 }
+
+@Mixin(value = [com.zigythebird.playeranim.animation.PlayerAnimationController::class], remap = false)
+abstract class PalModelPoseMixin {
+    @Inject(method = ["get3DTransformRaw"], at = [At("RETURN")])
+    private fun riposteNormalizeLegacyPose(
+        input: PlayerAnimBone,
+        cir: CallbackInfoReturnable<PlayerAnimBone>,
+    ) {
+        val controller = this as Any as com.zigythebird.playeranim.animation.PlayerAnimationController
+        val clip = controller.currentAnimation?.animation() ?: return
+        if (!RipostePalPlayback.owns(clip) || !clip.data().isAnimationPlayerAnimatorFormat) return
+
+        val bone = cir.returnValue
+        bone.rotX = wrapRadians(bone.rotX)
+        bone.rotY = wrapRadians(bone.rotY)
+        bone.rotZ = wrapRadians(bone.rotZ)
+    }
+
+    private fun wrapRadians(angle: Float): Float {
+        val turn = 2.0 * PI
+        val shifted = (angle.toDouble() + PI) % turn
+        return ((if (shifted < 0) shifted + turn else shifted) - PI).toFloat()
+    }
+}
