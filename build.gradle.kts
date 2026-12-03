@@ -96,5 +96,5 @@ publishing {
 tasks.register("buildAllReleases") {
     group = "build"
     description = "Builds the release artifacts for all supported Minecraft versions and loaders."
-    dependsOn(":build", ":neoforge:build")
+    dependsOn(":build", ":neoforge:build", ":fabric-1.20.1:build")
 }
