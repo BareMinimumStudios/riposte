@@ -1,10 +1,8 @@
 # Riposte
 
-![Riposte](https://cdn.modrinth.com/data/cached_images/2a418daef632186f07359d654469604d994f7002.png)
-
-Turn a hit into an opening for a kick or finisher. Equip accessories to send projectiles back, parry a fall, or recharge faster.
-
-**Minecraft 1.21.1 · Fabric and NeoForge · Java 21**
+<p align="center">
+<img src="https://cdn.modrinth.com/data/cached_images/2a418daef632186f07359d654469604d994f7002.png" alt="Riposte" width="1080">
+</p>
 
 <p align="center">
 <a href="https://modrinth.com/mod/riposte"><img src="https://img.shields.io/badge/Modrinth-242424?style=for-the-badge&amp;logo=modrinth&amp;logoColor=E6E6E6" alt="Riposte on Modrinth" height="28"></a>
@@ -14,6 +12,11 @@ Turn a hit into an opening for a kick or finisher. Equip accessories to send pro
 <a href="https://github.com/BareMinimumStudios/riposte/forks"><img src="https://img.shields.io/github/forks/BareMinimumStudios/riposte?style=for-the-badge&amp;labelColor=242424&amp;color=545454" alt="GitHub forks" height="28"></a>
 <a href="https://github.com/BareMinimumStudios/riposte/stargazers"><img src="https://img.shields.io/github/stars/BareMinimumStudios/riposte?style=for-the-badge&amp;labelColor=242424&amp;color=545454" alt="GitHub stars" height="28"></a>
 </p>
+
+<p align="center"><strong>Minecraft 1.21.1 · Fabric + NeoForge · Client &amp; Server</strong></p>
+
+Riposte adds active defense to Minecraft combat. Catch a sword swing just before it lands, then kick the attacker back to make room. With the right gear you can send an arrow back the way it came or time a parry as you hit the ground. Optional finishers let you execute weakened enemies after building an opening.
+
 
 ## Parry, kick, finish
 
@@ -61,6 +64,6 @@ Tune your parry window, cooldown, kick timing, knockback, and finisher rules on 
 
 ## Credits
 
-Riposte was originally created by NelA470 and inspired by the parry mechanic in Aurukel's [Terramity](https://www.curseforge.com/minecraft/mc-mods/terramity) and [Essence of PARRY](https://www.youtube.com/watch?v=9NPbOl0LGds). See [NOTICE.md](https://github.com/BareMinimumStudios/riposte/blob/main/NOTICE.md) for attribution and [LICENSE](https://github.com/BareMinimumStudios/riposte/blob/main/LICENSE) for the license.
+**pokesmells** leads development and maintenance at **Bare Minimum Studios**. **NelA470** created the original Riposte, inspired by the parry mechanic in Aurukel's [Terramity](https://www.curseforge.com/minecraft/mc-mods/terramity) and [Essence of PARRY](https://www.youtube.com/watch?v=9NPbOl0LGds). See [NOTICE.md](https://github.com/BareMinimumStudios/riposte/blob/main/NOTICE.md) for attribution and [LICENSE](https://github.com/BareMinimumStudios/riposte/blob/main/LICENSE) for the license.
 
 [Source and changelog](https://github.com/BareMinimumStudios/riposte)

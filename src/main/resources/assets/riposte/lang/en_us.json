@@ -8,6 +8,9 @@
   "item.riposte.neural_link": "Neural Link",
   "item.riposte.shulker_head_plate": "Shulker Head Plate",
 
+  "itemGroup.riposte": "Riposte",
+  "curios.identifier.riposte_parry": "Parry",
+
   "tag.item.riposte.head": "Head Accessories",
   "tag.item.riposte.parry": "Parry Accessories",
   "tag.item.trinkets.chest.cape": "Capes",
@@ -64,10 +67,12 @@
   "config.riposte.client": "Client Settings",
 
   "riposte.main.parrySettings": "Parry Settings",
-  "riposte.main.parrySettings.enableSuccessParryRecharge": "Enable Success Parry Recharge",
-  "riposte.main.parrySettings.globalParryCooldownRecharge": "Global Parry Cooldown Recharge (%)",
+  "riposte.main.enableSuccessParryRecharge": "Enable Success Parry Recharge",
+  "riposte.main.globalParryCooldownRecharge": "Global Parry Cooldown Recharge (%)",
   "riposte.main.parryWindowMs": "Parry Window Ms",
   "riposte.main.parryCooldownMs": "Parry Cooldown Ms",
+  "riposte.main.allowParryWhileUsingItem": "Allow Parry While Using an Item",
+  "riposte.main.allowMultiParry": "Allow Multiple Parries per Window",
   "riposte.main.parryKnockback": "Parry Knockback",
   "riposte.main.enforceKnockback": "Enforce Knockback",
 

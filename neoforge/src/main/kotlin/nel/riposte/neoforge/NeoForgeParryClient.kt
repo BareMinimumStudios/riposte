@@ -31,6 +31,9 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.resources.ResourceLocation
 import net.neoforged.bus.api.IEventBus
+import net.minecraft.world.InteractionHand
+import net.minecraft.world.phys.EntityHitResult
+import net.neoforged.neoforge.client.event.InputEvent
 import net.neoforged.neoforge.client.event.ClientTickEvent
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent
@@ -75,6 +78,17 @@ internal object NeoForgeParryClient {
             }
         }
         NeoForge.EVENT_BUS.addListener(::drawFinisherPrompt)
+        NeoForge.EVENT_BUS.addListener<InputEvent.InteractionKeyMappingTriggered> { event ->
+            if (!event.isUseItem || event.hand != InteractionHand.MAIN_HAND ||
+                config.parryActivation != RiposteClientConfig.ExecutionMode.CAMERA
+            ) return@addListener
+            val client = Minecraft.getInstance()
+            val target = (client.hitResult as? EntityHitResult)?.entity as? LivingEntity ?: return@addListener
+            if (target.isAlive && requestParry(client)) {
+                event.isCanceled = true
+                event.setSwingHand(false)
+            }
+        }
         NeoForge.EVENT_BUS.addListener<ViewportEvent.ComputeFov> { event ->
             if (event.camera.entity !== Minecraft.getInstance().player) {
                 return@addListener
@@ -103,8 +117,7 @@ internal object NeoForgeParryClient {
                 }
             }
             while (parryKey.consumeClick()) {
-                val connection = client.connection ?: continue
-                if (connection.hasChannel(ParryRequest.TYPE)) PacketDistributor.sendToServer(ParryRequest)
+                if (config.parryActivation == RiposteClientConfig.ExecutionMode.KEYBIND) requestParry(client)
             }
         }
         bus.addListener<FMLClientSetupEvent> { event ->
@@ -154,6 +167,17 @@ internal object NeoForgeParryClient {
 
     fun setPrompt(packet: FinisherPrompt) {
         promptId = packet.entityId
+    }
+
+    private fun requestParry(client: Minecraft): Boolean {
+        val player = client.player ?: return false
+        if (!player.isAlive || player.isSpectator || player.isUsingItem && !NeoForgeRiposte.allowsParryWhileUsingItem()) return false
+        if (finisherCameraTrack != null && activeAnimation(player) != null) return false
+        val started = cooldownStartedAt
+        if (started != null && now() - started < cooldownDuration) return false
+        if (client.connection?.hasChannel(ParryRequest.TYPE) != true) return false
+        PacketDistributor.sendToServer(ParryRequest)
+        return true
     }
 
     fun startCooldown(duration: Long) {

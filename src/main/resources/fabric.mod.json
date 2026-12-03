@@ -3,8 +3,9 @@
 	"id": "riposte",
 	"version": "${version}",
 	"name": "Riposte",
-	"description": "Yet another boring Parry mod. (recreation from Terramity of Essence of Parry - Fabric port)",
+	"description": "Timed parries, kick counters, and optional finishers for Minecraft combat.",
 	"authors": [
+		"pokesmells",
 		"NelA470"
 	],
 	"contact": {

@@ -8,7 +8,7 @@ version="${version}"
 displayName="Riposte"
 description="Parry incoming attacks, counter with kicks, and execute finishers."
 logoFile="assets/riposte/icon.png"
-authors="NelA470, Bare Minimum Studios"
+authors="pokesmells, NelA470"
 
 [[dependencies.riposte]]
 modId="neoforge"

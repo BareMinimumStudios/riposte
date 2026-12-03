@@ -2,7 +2,14 @@ package nel.riposte.neoforge
 
 import me.fzzyhmstrs.fzzy_config.api.ConfigApiJava
 import nel.riposte.config.RiposteConfig
+import net.minecraft.ChatFormatting
+import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
+import net.minecraft.world.item.CreativeModeTab
+import net.minecraft.world.item.CreativeModeTabs
+import net.minecraft.world.item.TooltipFlag
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent
+import net.neoforged.neoforge.common.NeoForge
 import net.minecraft.core.registries.Registries
 import net.minecraft.sounds.SoundEvent
 import net.minecraft.world.entity.ai.attributes.AttributeModifier
@@ -23,7 +30,14 @@ class NeoForgeRiposte(bus: IEventBus) {
     init {
         config = ConfigApiJava.registerAndLoadConfig(::RiposteConfig)
         items.register(bus)
+        tabs.register(bus)
+        bus.addListener<BuildCreativeModeTabContentsEvent> { event ->
+            if (event.tabKey == CreativeModeTabs.COMBAT) {
+                accessories.forEach { event.accept(it.get()) }
+            }
+        }
         sounds.register(bus)
+        NeoForge.EVENT_BUS.addListener(NeoForgeLoot::addAccessoryDrops)
         NeoForgeParry(config).register(bus)
         if (FMLEnvironment.dist == Dist.CLIENT) NeoForgeParryClient.register(bus)
     }
@@ -31,7 +45,10 @@ class NeoForgeRiposte(bus: IEventBus) {
     companion object {
         const val ID = "riposte"
         private lateinit var config: RiposteConfig
+        internal fun allowsParryWhileUsingItem() = config.allowParryWhileUsingItem
+
         private val items = DeferredRegister.createItems(ID)
+        private val tabs = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ID)
         private val sounds = DeferredRegister.create(Registries.SOUND_EVENT, ID)
 
         init {
@@ -41,23 +58,52 @@ class NeoForgeRiposte(bus: IEventBus) {
             }
         }
 
-        val ironGuard = accessory("iron_guard", Rarity.RARE)
-        val leatherSock = accessory("leather_sock", Rarity.RARE)
-        val voidGuard = accessory("void_guard", Rarity.EPIC)
-        val copperGuard = accessory("copper_guard", Rarity.EPIC)
-        val bloodlustfulRing = accessory("bloodlustful_ring", Rarity.RARE, unique = true)
+        val ironGuard = accessory("iron_guard", Rarity.RARE, tooltip = {
+            listOf(text("passive.projectile"), text("modifier.recharge_rate", config.accessories.ironGuard.rechargeRate))
+        })
+        val leatherSock = accessory("leather_sock", Rarity.RARE, tooltip = { listOf(text("passive.fall")) })
+        val voidGuard = accessory("void_guard", Rarity.EPIC, tooltip = {
+            listOf(text("passive.all"), text("modifier.recharge_rate", config.accessories.voidGuard.rechargeRate))
+        })
+        val copperGuard = accessory("copper_guard", Rarity.EPIC, tooltip = {
+            listOf(text("passive.projectile"), text("passive.fall"), text("modifier.recharge_rate", config.accessories.copperGuard.rechargeRate))
+        })
+        val bloodlustfulRing = accessory("bloodlustful_ring", Rarity.RARE, unique = true, tooltip = {
+            listOf(text("passive.bloodring_1", config.accessories.bloodlustfulRing.windowMultiplier))
+        })
         val honorableCape = accessory("honorable_cape", Rarity.RARE)
-        val neuralLink = accessory("neural_link", Rarity.RARE)
-        val shulkerHeadPlate = accessory("shulker_head_plate", Rarity.EPIC, unique = true) { config.accessories.shulkerHeadPlate.slotBonus }
+        val neuralLink = accessory("neural_link", Rarity.RARE, tooltip = {
+            listOf(text("modifier.recharge_rate_percent", ((config.accessories.neuralLink.rechargeMultiplier - 1) * 100).toInt()))
+        })
+        val shulkerHeadPlate = accessory("shulker_head_plate", Rarity.EPIC, unique = true,
+            tooltip = { listOf(text("passive.head_slot", config.accessories.shulkerHeadPlate.slotBonus)) },
+            bonusHeadSlots = { config.accessories.shulkerHeadPlate.slotBonus },
+        )
+
+        private val accessories = listOf(
+            ironGuard, leatherSock, voidGuard, copperGuard, bloodlustfulRing, honorableCape, neuralLink, shulkerHeadPlate,
+        )
+
+        private val riposteTab = tabs.register("riposte") { ->
+            CreativeModeTab.builder()
+                .title(Component.translatable("itemGroup.riposte"))
+                .icon { ItemStack(ironGuard.get()) }
+                .displayItems { _, output -> accessories.forEach { output.accept(it.get()) } }
+                .build()
+        }
+
+        private fun text(key: String, vararg args: Any): Component =
+            Component.translatable("tooltip.riposte.$key", *args).withStyle(ChatFormatting.GRAY)
 
         private fun accessory(
             id: String,
             rarity: Rarity,
             unique: Boolean = false,
+            tooltip: () -> List<Component> = { emptyList() },
             bonusHeadSlots: () -> Int = { 0 },
         ) = items.registerItem(
             id,
-            { settings -> AccessoryItem(settings, unique, bonusHeadSlots) },
+            { settings -> AccessoryItem(settings, unique, tooltip, bonusHeadSlots) },
             Item.Properties().stacksTo(1).rarity(rarity),
         )
     }
@@ -65,8 +111,14 @@ class NeoForgeRiposte(bus: IEventBus) {
     class AccessoryItem(
         settings: Properties,
         private val unique: Boolean,
+        private val tooltip: () -> List<Component>,
         private val bonusHeadSlots: () -> Int,
     ) : Item(settings), ICurioItem {
+        override fun appendHoverText(stack: ItemStack, context: TooltipContext, lines: MutableList<Component>, flags: TooltipFlag) {
+            lines.addAll(tooltip())
+            if (unique) lines.add(text("warning.no_stack"))
+        }
+
         override fun getAttributeModifiers(context: SlotContext, id: ResourceLocation, stack: ItemStack) =
             super<ICurioItem>.getAttributeModifiers(context, id, stack).also { modifiers ->
                 val count = bonusHeadSlots()
