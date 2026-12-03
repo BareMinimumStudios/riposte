@@ -1,6 +1,7 @@
 package nel.riposte.neoforge
 
 import nel.riposte.Accessory
+import nel.riposte.AccessoryLoot
 import nel.riposte.CombatAnimation
 import nel.riposte.ExecuteFinisher
 import nel.riposte.FinisherPrompt
@@ -21,6 +22,7 @@ import net.minecraft.world.item.Item
 import net.neoforged.bus.api.IEventBus
 import net.neoforged.fml.common.Mod
 import net.neoforged.neoforge.common.NeoForge
+import net.neoforged.neoforge.event.LootTableLoadEvent
 import net.neoforged.neoforge.event.AddServerReloadListenersEvent
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent
@@ -35,6 +37,9 @@ import java.util.function.Supplier
 class RiposteNeoForge(bus: IEventBus) {
     init {
         RiposteSettings.registerCommon()
+        NeoForge.EVENT_BUS.addListener<LootTableLoadEvent> { event ->
+            AccessoryLoot.addPools(event.key) { pool, name -> event.table.addPool(pool.name(name).build()) }
+        }
         NeoForge.EVENT_BUS.addListener<AddServerReloadListenersEvent> { event ->
             event.addListener(ServerFinishers.reloadId, ServerFinishers.reloader)
         }

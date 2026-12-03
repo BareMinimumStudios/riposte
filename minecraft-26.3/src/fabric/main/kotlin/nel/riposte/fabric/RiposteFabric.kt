@@ -1,6 +1,7 @@
 package nel.riposte.fabric
 
 import nel.riposte.Accessory
+import nel.riposte.AccessoryLoot
 import nel.riposte.CombatAnimation
 import nel.riposte.ExecuteFinisher
 import nel.riposte.FinisherPrompt
@@ -13,6 +14,7 @@ import nel.riposte.accessoryTabId
 import nel.riposte.createAccessoryTab
 import nel.riposte.registerAccessoryAttributes
 import net.fabricmc.api.ModInitializer
+import net.fabricmc.fabric.api.loot.v3.LootTableEvents
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader
 import net.minecraft.server.packs.PackType
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry
@@ -27,6 +29,9 @@ import net.minecraft.core.registries.BuiltInRegistries
 class RiposteFabric : ModInitializer {
     override fun onInitialize() {
         RiposteSettings.registerCommon()
+        LootTableEvents.MODIFY.register { key, table, _, _ ->
+            AccessoryLoot.addPools(key) { pool, _ -> table.withPool(pool) }
+        }
         ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(ServerFinishers.reloadId, ServerFinishers.reloader)
         ServerLivingEntityEvents.ALLOW_DAMAGE.register { entity, source, amount ->
             !ServerFinishers.blocksDamage(entity, source.entity) &&
