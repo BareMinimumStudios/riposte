@@ -91,3 +91,10 @@ publishing {
         create<MavenPublication>("mavenJava") { from(components["java"]) }
     }
 }
+
+
+tasks.register("buildAllReleases") {
+    group = "build"
+    description = "Builds the release artifacts for all supported Minecraft versions and loaders."
+    dependsOn(":build", ":neoforge:build")
+}

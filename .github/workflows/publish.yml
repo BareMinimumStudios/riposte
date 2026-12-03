@@ -6,7 +6,8 @@ on:
         description: Publishing destination
         required: true
         type: choice
-        options: [github, modrinth, curseforge, all]
+        default: all
+        options: [all, modrinth, curseforge, github]
 
 concurrency:
   group: riposte-publish
@@ -45,7 +46,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "minecraft_version=$minecraft_version" >> "$GITHUB_OUTPUT"
       - name: Build release
-        run: bash ./gradlew :build :neoforge:build
+        run: bash ./gradlew buildAllReleases
       - name: Verify release artifacts and extract release notes
         shell: bash
         env:
