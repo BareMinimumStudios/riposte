@@ -24,8 +24,6 @@ import net.minecraft.entity.player.PlayerEntity
 import net.minecraft.entity.projectile.ProjectileEntity
 import net.minecraft.item.*
 import net.minecraft.registry.Registries
-import net.minecraft.registry.entry.RegistryEntry
-import net.minecraft.registry.entry.RegistryEntryList
 import net.minecraft.registry.tag.DamageTypeTags
 import net.minecraft.registry.tag.ItemTags
 import net.minecraft.server.network.ServerPlayerEntity
@@ -39,13 +37,12 @@ import org.spongepowered.asm.mixin.injection.Inject
 import org.spongepowered.asm.mixin.injection.ModifyVariable
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable
-import java.util.function.Function
 import kotlin.math.max
 
 @Mixin(LivingEntity::class)
 abstract class LivingEntityMixin : HitstopData {
     @Unique
-    var hitstop: Int = 0
+    override var hitstop: Int = 0
 
     @Inject(method = ["tickMovement"], at = [At("HEAD")], cancellable = true)
     private fun `riposte$onTickMovement`(ci: CallbackInfo) {
@@ -82,7 +79,9 @@ abstract class LivingEntityMixin : HitstopData {
     private fun `riposte$accessoryDamageModifiers`(amount: Float, source: DamageSource): Float {
         var modifiedAmount = amount
 
-        if (source.getAttacker() is PlayerEntity) {
+        val attacker = source.attacker
+        val victim = this as Any as LivingEntity
+        if (attacker is PlayerEntity) {
             val component = TrinketsApi.getTrinketComponent(attacker).orElse(null)
             if (component != null && component.isEquipped(Riposte.HONORABLE_CAPE)) {
                 modifiedAmount *= Riposte.CONFIG.accessories.honorableCape.damageDealtMultiplier.toFloat()
@@ -90,7 +89,7 @@ abstract class LivingEntityMixin : HitstopData {
 
             if (component != null && component.isEquipped(Riposte.BLOODLUSTFUL_RING)) {
                 val parryData = attacker as ParryData
-                if ((this as Any is LivingEntity) && victim.getId() == parryData.lastParriedEntityId) {
+                if (victim.id == parryData.lastParriedEntityId) {
                     val timeSinceParry = System.currentTimeMillis() - parryData.successfulParryTimestamp
                     if (timeSinceParry <= Riposte.CONFIG.kickComboWindowMs) {
                         modifiedAmount *= Riposte.CONFIG.accessories.bloodlustfulRing.kickDamageMultiplier.toFloat()
@@ -99,7 +98,7 @@ abstract class LivingEntityMixin : HitstopData {
             }
         }
 
-        if (this as Any is PlayerEntity) {
+        if (victim is PlayerEntity) {
             val component = TrinketsApi.getTrinketComponent(victim).orElse(null)
             if (component != null && component.isEquipped(Riposte.BLOODLUSTFUL_RING)) {
                 modifiedAmount *= Riposte.CONFIG.accessories.bloodlustfulRing.damageTakenMultiplier.toFloat()
@@ -119,9 +118,10 @@ abstract class LivingEntityMixin : HitstopData {
         source: Entity?,
         cir: CallbackInfoReturnable<Boolean?>?
     ) {
-        if (this as Any is PlayerEntity) {
-            val parryData: ParryData? = player as ParryData
-            val currentWindow = parryData!!.getCalculatedWindow(Riposte.CONFIG.parryWindowMs)
+        val player = this as Any as? PlayerEntity
+        if (player != null) {
+            val parryData = player as ParryData
+            val currentWindow = parryData.getCalculatedWindow(Riposte.CONFIG.parryWindowMs)
 
             if (effect != null && effect.getEffectType().getCategory() == StatusEffectCategory.HARMFUL) {
                 if (parryData.isParryActive(currentWindow)) {
@@ -163,25 +163,13 @@ abstract class LivingEntityMixin : HitstopData {
 
     @Inject(method = ["onDeath"], at = [At("HEAD")])
     private fun `riposte$onCreeperDeath`(source: DamageSource, ci: CallbackInfo?) {
-        val thisEntity = this as Any as LivingEntity
-
-        if (thisEntity is CreeperEntity && !thisEntity.getWorld().isClient) {
-            if (source.getSource() is ProjectileEntity) {
-                if (projectile.getCommandTags().contains("riposte_from_skeleton")) {
-                    if (source.getAttacker() is PlayerEntity) {
-                        val optional = Registries.ITEM.getEntryList(ItemTags.CREEPER_DROP_MUSIC_DISCS)
-                            .flatMap<RegistryEntry<Item?>?>(Function { entries: RegistryEntryList.Named<Item?>? ->
-                                entries!!.getRandom(
-                                    thisEntity.getWorld().getRandom()
-                                )
-                            })
-                        if (optional.isPresent()) {
-                            thisEntity.dropItem(optional.get().value())
-                        }
-                    }
-                }
-            }
-        }
+        val creeper = this as Any as? CreeperEntity ?: return
+        if (creeper.world.isClient || source.attacker !is PlayerEntity) return
+        val projectile = source.source as? ProjectileEntity ?: return
+        if ("riposte_from_skeleton" !in projectile.commandTags) return
+        val disc = Registries.ITEM.getEntryList(ItemTags.CREEPER_DROP_MUSIC_DISCS)
+            .flatMap { it.getRandom(creeper.world.random) }.orElse(null) ?: return
+        creeper.dropItem(disc.value())
     }
 
     @Inject(method = ["damage"], at = [At("HEAD")], cancellable = true)
@@ -192,7 +180,8 @@ abstract class LivingEntityMixin : HitstopData {
                 DamageTypeTags.IS_PROJECTILE
             )
         ) {
-            if (source.getAttacker() is PlayerEntity && source.getSource() != null) {
+            val playerAttacker = source.attacker
+            if (playerAttacker is PlayerEntity && source.source != null) {
                 val fData = playerAttacker as FinisherData
                 if (fData.isProjectileDeflected(source.getSource()!!.getId())) {
                     val victimId = thisEntity.getId()
@@ -214,10 +203,11 @@ abstract class LivingEntityMixin : HitstopData {
             }
         }
 
-        if (this as Any? is PlayerEntity) {
-            val parryData: ParryData? = player as ParryData
+        if (thisEntity is PlayerEntity) {
+            val player = thisEntity
+            val parryData = player as ParryData
 
-            if (!parryData!!.canParryDamageType(source)) return
+            if (!parryData.canParryDamageType(source)) return
 
             val currentWindow = parryData.getCalculatedWindow(Riposte.CONFIG.parryWindowMs)
 

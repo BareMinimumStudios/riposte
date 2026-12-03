@@ -1,6 +1,8 @@
 package nel.riposte.mixin
 
 import dev.emi.trinkets.api.TrinketsApi
+import nel.riposte.LEATHER_SOCK_SPEED_UUID
+import nel.riposte.SHULKER_ATTACK_SPEED_UUID
 import nel.riposte.FinisherData
 import nel.riposte.FinisherLoader.Companion.getFinisherById
 import nel.riposte.FinisherVisuals
@@ -48,40 +50,44 @@ import kotlin.math.min
 @Mixin(PlayerEntity::class)
 class PlayerEntityMixin : ParryData, FinisherData {
     @Unique
-    private var parryTimestamp = 0L
+    override var parryTimestamp = 0L
+        set(value) {
+            field = value
+            parryCooldownCreditMs = 0
+        }
 
     @Unique
-    var successfulParryTimestamp: Long = 0L
+    override var successfulParryTimestamp: Long = 0L
 
     @Unique
-    var successfulComboTimestamp: Long = 0L
+    override var successfulComboTimestamp: Long = 0L
 
     @Unique
-    var lastParriedEntityId: Int = -1
+    override var lastParriedEntityId: Int = -1
 
     @Unique
-    var leatherSockTicks: Int = 0
+    override var leatherSockTicks: Int = 0
 
     @Unique
     private var `riposte$shulkerAttackSpeedTicks` = 0
 
     @Unique
-    var isExecutingFinisher: Boolean = false
+    final override var isExecutingFinisher: Boolean = false
         private set
 
     @Unique
-    var finisherTargetId: Int = -1
+    final override var finisherTargetId: Int = -1
         private set
 
     @Unique
-    var finisherTick: Int = 0
+    final override var finisherTick: Int = 0
         private set
 
     @Unique
-    var activeFinisherId: String? = ""
+    override var activeFinisherId: String? = ""
 
     @Unique
-    var postFinisherInvuln: Int = 0
+    override var postFinisherInvuln: Int = 0
 
     @Unique
     private val `riposte$gaugeMeters`: MutableMap<Int?, Float?> = HashMap<Int?, Float?>()
@@ -98,17 +104,8 @@ class PlayerEntityMixin : ParryData, FinisherData {
     @Unique
     private val `riposte$deflectedProjectiles`: MutableSet<Int?> = HashSet<Int?>()
 
-    override fun getParryTimestamp(): Long {
-        return this.parryTimestamp
-    }
-
     @Unique
-    var parryCooldownCreditMs: Long = 0
-
-    override fun setParryTimestamp(timestamp: Long) {
-        this.parryTimestamp = timestamp
-        this.parryCooldownCreditMs = 0
-    }
+    override var parryCooldownCreditMs: Long = 0
 
     override fun markProjectileDeflected(projectileId: Int) {
         this.`riposte$deflectedProjectiles`.add(projectileId)
@@ -181,7 +178,7 @@ class PlayerEntityMixin : ParryData, FinisherData {
     }
 
     @Unique
-    var finisherVisuals: FinisherVisuals? = null
+    override var finisherVisuals: FinisherVisuals? = null
 
     override fun startFinisher(targetId: Int, finisherId: String?) {
         val player = this as Any as PlayerEntity
@@ -457,7 +454,8 @@ class PlayerEntityMixin : ParryData, FinisherData {
                                     targetRaw.setPitch(event.amount)
                                     targetRaw.setHeadYaw(targetRaw.getYaw())
                                 } else if ("blood" == event.action) {
-                                    if (player.getWorld() is ServerWorld) {
+                                    val sw = player.world
+                                    if (sw is ServerWorld) {
                                         sw.spawnParticles<BlockStateParticleEffect?>(
                                             BlockStateParticleEffect(
                                                 ParticleTypes.BLOCK,
@@ -472,8 +470,9 @@ class PlayerEntityMixin : ParryData, FinisherData {
                                     }
                                 } else if ("particle" == event.action && event.value != null) {
                                     val pType =
-                                        Registries.PARTICLE_TYPE.get(Identifier(event.value)) as DefaultParticleType?
-                                    if (pType != null && player.getWorld() is ServerWorld) {
+                                        Registries.PARTICLE_TYPE.get(Identifier(event.value)) as? DefaultParticleType
+                                    val sw = player.world
+                                    if (pType != null && sw is ServerWorld) {
                                         sw.spawnParticles<DefaultParticleType?>(
                                             pType,
                                             targetRaw.getX() + event.x_offset,
@@ -770,11 +769,4 @@ class PlayerEntityMixin : ParryData, FinisherData {
         }
     }
 
-    companion object {
-        @Unique
-        private val LEATHER_SOCK_SPEED_UUID: UUID = UUID.fromString("b5b8d810-761e-45fa-8eb8-4dc4eb6b871c")
-
-        @Unique
-        private val SHULKER_ATTACK_SPEED_UUID: UUID = UUID.fromString("e5c3c0a1-7b0b-4b2a-8c1a-2d3b4a5b6c7d")
-    }
 }
