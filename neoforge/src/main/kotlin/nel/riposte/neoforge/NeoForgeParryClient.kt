@@ -12,6 +12,7 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent
 import com.mojang.blaze3d.platform.InputConstants
 import me.fzzyhmstrs.fzzy_config.api.ConfigApiJava
 import me.fzzyhmstrs.fzzy_config.api.RegisterType
+import nel.riposte.CombatFlash
 import nel.riposte.FinisherCameraTrack
 import nel.riposte.ParryCameraMotion
 import nel.riposte.FinisherCameraOffset
@@ -43,7 +44,7 @@ internal object NeoForgeParryClient {
     private val promptTexture = ResourceLocation.fromNamespaceAndPath("riposte", "textures/gui/finisher_prompt.png")
     private val outlineId = ResourceLocation.fromNamespaceAndPath("riposte", "shaders/post/lethal_parry.json")
     private var promptId = -1
-    private var flashUntil = 0L
+    private var flashAt: Long? = null
     private var parryAt: Long? = null
     private var fallParry = false
     private var finisherCameraTrack: FinisherCameraTrack? = null
@@ -76,7 +77,7 @@ internal object NeoForgeParryClient {
             val client = Minecraft.getInstance()
             if (client.level == null || client.player == null) {
                 promptId = -1
-                flashUntil = 0L
+                flashAt = null
                 parryAt = null
                 fallParry = false
                 finisherCameraTrack = null
@@ -146,10 +147,10 @@ internal object NeoForgeParryClient {
     private fun drawHud(graphics: GuiGraphics) {
         val client = Minecraft.getInstance()
         if (client.player == null) return
-        if (config.screenFlash && flashUntil > now()) {
-            val color = if (config.screenFlashType == RiposteClientConfig.FlashType.WHITE) 0x55FFFFFF else 0x55000000
-            graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), color)
-        }
+        if (fallParry) return
+        val started = flashAt ?: return
+        val color = CombatFlash.color(now() - started, config) ?: return
+        graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), color)
     }
 
     private fun drawFinisherPrompt(event: RenderLevelStageEvent) {
@@ -216,7 +217,7 @@ internal object NeoForgeParryClient {
         if (player === client.player) {
             when (packet.key) {
                 "lethal_outline" -> { startOutline(client); return }
-                "finisher_flash" -> { flashUntil = now() + config.screenFlashDurationMs; return }
+                "finisher_flash" -> { flashAt = now(); return }
 
             }
         }
@@ -226,10 +227,10 @@ internal object NeoForgeParryClient {
                     val time = now()
                     parryAt = time
                     fallParry = packet.key == "parry_fall_damage"
-                    if (!fallParry) flashUntil = time + config.screenFlashDurationMs
+                    if (!fallParry) flashAt = time
                 }
                 "weapon_kick_hit", "kick_hit" -> {
-                    flashUntil = now() + config.screenFlashDurationMs
+                    flashAt = now()
                     fallParry = false
                 }
             }

@@ -16,6 +16,7 @@ import java.util.Random
 import java.util.concurrent.ConcurrentHashMap
 import me.fzzyhmstrs.fzzy_config.api.ConfigApiJava
 import me.fzzyhmstrs.fzzy_config.api.RegisterType
+import nel.riposte.CombatFlash
 import nel.riposte.FinisherData
 import nel.riposte.FinisherEligibility
 import nel.riposte.ParryData
@@ -329,12 +330,9 @@ class RiposteClient : ClientModInitializer {
         val height = client.window.scaledHeight
         val now = System.currentTimeMillis()
         val sinceFlash = minOf(now - data.successfulParryTimestamp, now - data.successfulComboTimestamp, now - finisherFlashTimestamp)
-        val duration = CLIENT_CONFIG.screenFlashDurationMs
-        if (CLIENT_CONFIG.screenFlash && duration > 0 && sinceFlash in 0 until duration.toLong() && !lastParryWasFall) {
-            val alpha = ((1f - sinceFlash.toFloat() / duration) * 100).toInt()
-            val rgb = if (CLIENT_CONFIG.screenFlashType == RiposteClientConfig.FlashType.WHITE) 0xFFFFFF else 0
+        if (!lastParryWasFall) CombatFlash.color(sinceFlash, CLIENT_CONFIG)?.let { color ->
             RenderSystem.enableBlend()
-            graphics.fill(0, 0, width, height, (alpha shl 24) or rgb)
+            graphics.fill(0, 0, width, height, color)
             RenderSystem.disableBlend()
         }
 
