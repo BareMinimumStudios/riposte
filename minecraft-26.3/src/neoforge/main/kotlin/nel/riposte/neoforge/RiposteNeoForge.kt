@@ -7,6 +7,7 @@ import nel.riposte.ExecuteFinisher
 import nel.riposte.FinisherPrompt
 import nel.riposte.ParryCooldown
 import nel.riposte.ParryRequest
+import nel.riposte.ParryParticles
 import nel.riposte.RiposteSettings
 import nel.riposte.ServerFinishers
 import nel.riposte.ServerParry
@@ -16,6 +17,7 @@ import nel.riposte.registerAccessoryAttributes
 import net.neoforged.api.distmarker.Dist
 import net.neoforged.fml.loading.FMLEnvironment
 import net.minecraft.core.registries.Registries
+import net.minecraft.core.particles.SimpleParticleType
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.item.CreativeModeTab
 import net.minecraft.world.item.Item
@@ -59,7 +61,7 @@ class RiposteNeoForge(bus: IEventBus) {
         ServerFinishers.sendPrompt = { player, packet -> PacketDistributor.sendToPlayer(player, packet) }
         ServerParry.sendCooldown = { player, packet -> PacketDistributor.sendToPlayer(player, packet) }
         bus.addListener<RegisterPayloadHandlersEvent> { event ->
-            val registrar = event.registrar("5")
+            val registrar = event.registrar("6")
             registrar.playToClient(CombatAnimation.TYPE, CombatAnimation.CODEC)
             registrar.playToClient(FinisherPrompt.TYPE, FinisherPrompt.CODEC)
             registrar.playToServer(ExecuteFinisher.TYPE, ExecuteFinisher.CODEC) { packet, context ->
@@ -79,6 +81,10 @@ class RiposteNeoForge(bus: IEventBus) {
             register.register<Item>(accessory.path, Supplier(accessory::create))
         }
         register.register(bus)
+
+        val particles = DeferredRegister.create(Registries.PARTICLE_TYPE, "riposte")
+        for ((id, type) in ParryParticles.entries) particles.register<SimpleParticleType>(id.path, Supplier { type })
+        particles.register(bus)
 
         val tabs = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, accessoryTabId.namespace)
         tabs.register<CreativeModeTab>(accessoryTabId.path, Supplier { createAccessoryTab(CreativeModeTab.builder()) })

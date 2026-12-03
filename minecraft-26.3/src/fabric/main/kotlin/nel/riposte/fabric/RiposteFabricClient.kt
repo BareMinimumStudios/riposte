@@ -11,8 +11,11 @@ import nel.riposte.FinisherPrompt
 import nel.riposte.ParryCooldown
 import nel.riposte.ParryCooldownOverlay
 import nel.riposte.ParryRequest
+import nel.riposte.ParryParticles
+import nel.riposte.ParryTrailParticle
 import nel.riposte.RiposteSettings
 import net.fabricmc.api.ClientModInitializer
+import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry
 import net.fabricmc.fabric.api.event.player.UseEntityCallback
 import net.minecraft.client.Minecraft
 import net.minecraft.world.InteractionHand
@@ -29,6 +32,8 @@ class RiposteFabricClient : ClientModInitializer {
     override fun onInitializeClient() {
         RiposteSettings.registerClient()
         CombatAnimationPlayer.register()
+        ParticleProviderRegistry.getInstance().register(ParryParticles.heavy) { sprites -> ParryTrailParticle.provider(sprites, true) }
+        ParticleProviderRegistry.getInstance().register(ParryParticles.light) { sprites -> ParryTrailParticle.provider(sprites, false) }
         ClientPlayNetworking.registerGlobalReceiver(CombatAnimation.TYPE) { packet, _ -> CombatAnimationPlayer.play(packet) }
         ClientPlayNetworking.registerGlobalReceiver(ParryCooldown.TYPE) { packet, _ -> ParryCooldownOverlay.update(packet) }
         ClientPlayNetworking.registerGlobalReceiver(FinisherPrompt.TYPE) { packet, _ -> FinisherPromptOverlay.targetId = packet.entityId }

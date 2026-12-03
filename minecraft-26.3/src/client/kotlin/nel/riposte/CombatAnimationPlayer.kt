@@ -38,6 +38,9 @@ internal object CombatAnimationPlayer {
             if (player === client.player) LethalParryOutline.start()
             return
         }
+        if (packet.clip == ParryAnimations.FALL || packet.clip in ParryAnimations.ground) {
+            ParryParticleEffects.show(player, packet.clip, packet.heavy)
+        }
         val controller = PlayerAnimationAccess.getPlayerAnimationLayer(player, layerId) as? PlayerAnimationController ?: return
         if (packet.clip == "finisher_stop") {
             if (player === client.player) {

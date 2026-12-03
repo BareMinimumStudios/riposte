@@ -134,8 +134,9 @@ internal object ServerParry {
             state.timing.refundCooldown((cooldown * config.accessories.honorableCape.cooldownCharge).toLong())
         }
         sendCooldown(player, ParryCooldown(cooldown, state.timing.elapsedCooldown(now)))
-        animate(player, if (falling) ParryAnimations.FALL else ParryAnimations.groundVariant(hasRiposteWeapon(player)))
-        if (amount >= player.health + player.absorptionAmount) animate(player, "lethal_outline")
+        val lethal = amount >= player.health + player.absorptionAmount
+        animate(player, if (falling) ParryAnimations.FALL else ParryAnimations.groundVariant(hasRiposteWeapon(player)), heavy = lethal)
+        if (lethal) animate(player, "lethal_outline")
         player.playSound(if (falling) SoundEvents.PLAYER_ATTACK_SWEEP else SoundEvents.SHIELD_BLOCK.value(), 0.8f, 1f)
         return true
     }
@@ -260,8 +261,8 @@ internal object ServerParry {
 
     private fun item(accessory: Accessory) = BuiltInRegistries.ITEM.getOrThrow(accessory.key).value()
 
-    fun animate(player: ServerPlayer, clip: String, track: FinisherCameraTrack? = null, targetId: Int = -1) =
-        sendAnimation(player, CombatAnimation(player.id, clip, track, targetId))
+    fun animate(player: ServerPlayer, clip: String, track: FinisherCameraTrack? = null, targetId: Int = -1, heavy: Boolean = false) =
+        sendAnimation(player, CombatAnimation(player.id, clip, track, targetId, heavy))
 
     private fun now(): Long = System.nanoTime() / 1_000_000
 }

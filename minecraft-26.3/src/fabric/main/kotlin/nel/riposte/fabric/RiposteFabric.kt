@@ -7,6 +7,7 @@ import nel.riposte.ExecuteFinisher
 import nel.riposte.FinisherPrompt
 import nel.riposte.ParryCooldown
 import nel.riposte.ParryRequest
+import nel.riposte.ParryParticles
 import nel.riposte.RiposteSettings
 import nel.riposte.ServerFinishers
 import nel.riposte.ServerParry
@@ -68,6 +69,7 @@ class RiposteFabric : ModInitializer {
             ServerParry.begin(context.player())
         }
         registerAccessoryAttributes()
+        for ((id, type) in ParryParticles.entries) Registry.register(BuiltInRegistries.PARTICLE_TYPE, id, type)
         for (accessory in Accessory.entries) {
             Registry.register(BuiltInRegistries.ITEM, accessory.key, accessory.create())
         }

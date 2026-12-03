@@ -11,6 +11,8 @@ import nel.riposte.FinisherPrompt
 import nel.riposte.ParryCooldown
 import nel.riposte.ParryCooldownOverlay
 import nel.riposte.ParryRequest
+import nel.riposte.ParryParticles
+import nel.riposte.ParryTrailParticle
 import nel.riposte.RiposteSettings
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
@@ -21,6 +23,7 @@ import net.neoforged.neoforge.client.event.InputEvent
 import net.neoforged.bus.api.IEventBus
 import net.neoforged.neoforge.client.event.ClientTickEvent
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent
+import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent
 import net.neoforged.neoforge.client.event.RenderGuiEvent
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent
 import net.neoforged.neoforge.client.network.ClientPacketDistributor
@@ -31,6 +34,10 @@ import com.mojang.blaze3d.platform.InputConstants
 internal object RiposteNeoForgeClient {
     fun register(bus: IEventBus) {
         RiposteSettings.registerClient()
+        bus.addListener<RegisterParticleProvidersEvent> { event ->
+            event.registerSpriteSet(ParryParticles.heavy) { sprites -> ParryTrailParticle.provider(sprites, true) }
+            event.registerSpriteSet(ParryParticles.light) { sprites -> ParryTrailParticle.provider(sprites, false) }
+        }
         bus.addListener<FMLClientSetupEvent> { event -> event.enqueueWork(CombatAnimationPlayer::register) }
         bus.addListener<RegisterClientPayloadHandlersEvent> { event ->
             event.register(CombatAnimation.TYPE) { packet, _ -> CombatAnimationPlayer.play(packet) }

@@ -8,7 +8,7 @@ import net.minecraft.server.level.ServerPlayer
 import net.minecraft.tags.ItemTags
 import net.minecraft.world.item.Items
 
-internal data class CombatAnimation(val entityId: Int, val clip: String, val cameraTrack: FinisherCameraTrack? = null, val targetId: Int = -1) : CustomPacketPayload {
+internal data class CombatAnimation(val entityId: Int, val clip: String, val cameraTrack: FinisherCameraTrack? = null, val targetId: Int = -1, val heavy: Boolean = false) : CustomPacketPayload {
     override fun type(): CustomPacketPayload.Type<CombatAnimation> = TYPE
 
     companion object {
@@ -18,6 +18,7 @@ internal data class CombatAnimation(val entityId: Int, val clip: String, val cam
                 buffer.writeVarInt(packet.entityId)
                 buffer.writeUtf(packet.clip, 64)
                 buffer.writeVarInt(packet.targetId)
+                buffer.writeBoolean(packet.heavy)
                 val track = packet.cameraTrack
                 buffer.writeBoolean(track != null)
                 if (track != null) {
@@ -38,6 +39,7 @@ internal data class CombatAnimation(val entityId: Int, val clip: String, val cam
                 val entityId = buffer.readVarInt()
                 val key = buffer.readUtf(64)
                 val targetId = buffer.readVarInt()
+                val heavy = buffer.readBoolean()
                 val track = if (buffer.readBoolean()) {
                     val duration = buffer.readVarInt()
                     val trackHead = buffer.readBoolean()
@@ -49,7 +51,7 @@ internal data class CombatAnimation(val entityId: Int, val clip: String, val cam
                     }
                     FinisherCameraTrack(duration, trackHead, cues)
                 } else null
-                CombatAnimation(entityId, key, track, targetId)
+                CombatAnimation(entityId, key, track, targetId, heavy)
             },
         )
     }
