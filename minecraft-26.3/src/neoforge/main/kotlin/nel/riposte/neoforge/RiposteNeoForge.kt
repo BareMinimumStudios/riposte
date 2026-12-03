@@ -4,6 +4,7 @@ import nel.riposte.Accessory
 import nel.riposte.ParryCooldown
 import nel.riposte.ParryRequest
 import nel.riposte.RiposteSettings
+import nel.riposte.ServerFinishers
 import nel.riposte.ServerParry
 import nel.riposte.accessoryTabId
 import nel.riposte.createAccessoryTab
@@ -17,6 +18,7 @@ import net.minecraft.world.item.Item
 import net.neoforged.bus.api.IEventBus
 import net.neoforged.fml.common.Mod
 import net.neoforged.neoforge.common.NeoForge
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent
 import net.neoforged.neoforge.event.tick.PlayerTickEvent
@@ -30,9 +32,14 @@ import java.util.function.Supplier
 class RiposteNeoForge(bus: IEventBus) {
     init {
         RiposteSettings.registerCommon()
+        NeoForge.EVENT_BUS.addListener<AddServerReloadListenersEvent> { event ->
+            event.addListener(ServerFinishers.reloadId, ServerFinishers.reloader)
+        }
         NeoForge.EVENT_BUS.addListener<LivingIncomingDamageEvent> { event ->
-            val player = event.entity as? ServerPlayer ?: return@addListener
-            if (ServerParry.preventsDamage(player, event.source)) event.isCanceled = true
+            val entity = event.entity
+            if (ServerFinishers.blocksDamage(entity, event.source.entity) ||
+                entity is ServerPlayer && ServerParry.preventsDamage(entity, event.source)
+            ) event.isCanceled = true
         }
         NeoForge.EVENT_BUS.addListener<LivingDamageEvent.Post> { event ->
             ServerParry.onDamageDealt(event.entity, event.source, event.inflictedDamage)

@@ -4,11 +4,14 @@ import nel.riposte.Accessory
 import nel.riposte.ParryCooldown
 import nel.riposte.ParryRequest
 import nel.riposte.RiposteSettings
+import nel.riposte.ServerFinishers
 import nel.riposte.ServerParry
 import nel.riposte.accessoryTabId
 import nel.riposte.createAccessoryTab
 import nel.riposte.registerAccessoryAttributes
 import net.fabricmc.api.ModInitializer
+import net.fabricmc.fabric.api.resource.v1.ResourceLoader
+import net.minecraft.server.packs.PackType
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents
@@ -21,8 +24,10 @@ import net.minecraft.core.registries.BuiltInRegistries
 class RiposteFabric : ModInitializer {
     override fun onInitialize() {
         RiposteSettings.registerCommon()
+        ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(ServerFinishers.reloadId, ServerFinishers.reloader)
         ServerLivingEntityEvents.ALLOW_DAMAGE.register { entity, source, _ ->
-            entity !is ServerPlayer || !ServerParry.preventsDamage(entity, source)
+            !ServerFinishers.blocksDamage(entity, source.entity) &&
+                (entity !is ServerPlayer || !ServerParry.preventsDamage(entity, source))
         }
         ServerLivingEntityEvents.AFTER_DAMAGE.register { entity, source, _, amount, _ ->
             ServerParry.onDamageDealt(entity, source, amount)

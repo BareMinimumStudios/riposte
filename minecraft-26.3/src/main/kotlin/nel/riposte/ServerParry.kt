@@ -38,7 +38,7 @@ internal object ServerParry {
 
     fun begin(player: ServerPlayer): Boolean {
         val config = RiposteSettings.main
-        if (!player.isAlive || player.isSpectator || (!config.allowParryWhileUsingItem && player.isUsingItem)) return false
+        if (ServerFinishers.isExecuting(player) || !player.isAlive || player.isSpectator || (!config.allowParryWhileUsingItem && player.isUsingItem)) return false
         val state = states.getOrPut(player, ::State)
         val now = now()
         val cooldown = cooldown(player)
@@ -102,6 +102,7 @@ internal object ServerParry {
             val strength = config.parryKnockback *
                 if (ironGuard) config.accessories.ironGuard.knockbackMultiplier else 1.0
             knockBack(attacker, player, strength, player.damageSources().playerAttack(player), 0f)
+            ServerFinishers.credit(player, attacker, kick = false)
             if (config.kickCombo) {
                 state.counterTarget = attacker.uuid
                 state.counterUntil = now + config.kickComboWindowMs
@@ -137,6 +138,7 @@ internal object ServerParry {
         if (state.counterTarget != target.uuid || now() > state.counterUntil) return
 
         state.counterTarget = null
+        ServerFinishers.credit(player, target, kick = true)
         if (equipped(player, Accessory.SHULKER_HEAD_PLATE)) {
             val settings = config.accessories.shulkerHeadPlate
             state.attackSpeedUntil = player.level().gameTime + settings.attackSpeedDurationTicks
@@ -149,6 +151,7 @@ internal object ServerParry {
     }
 
     fun tick(player: ServerPlayer) {
+        ServerFinishers.tick(player)
         val state = states[player] ?: return
         val tick = player.level().gameTime
         if (state.fallSpeedUntil != 0L && tick >= state.fallSpeedUntil) {

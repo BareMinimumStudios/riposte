@@ -117,7 +117,7 @@ tasks.withType<ProcessResources>().matching {
         include("assets/riposte/icon.png", "assets/riposte/models/item/**", "assets/riposte/lang/**")
         include("assets/riposte/textures/gui/cooldown_parry*.png", "assets/riposte/sounds/**", "assets/riposte/sounds.json")
         include("assets/riposte/textures/item/**", "data/riposte/tags/item/**")
-        include("data/trinkets/**")
+        include("data/trinkets/**", "data/riposte/finishers/**")
         exclude("data/trinkets/slots/riposte/**", "data/trinkets/slots/chest/charm.json")
     }
     from(rootProject.file("src/main/resources/assets/riposte/textures/gui/slot/parry.png")) {
