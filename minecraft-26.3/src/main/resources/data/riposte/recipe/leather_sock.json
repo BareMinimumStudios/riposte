@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " ss",
+    " ww",
+    "LLL"
+  ],
+  "key": {
+    "s": "minecraft:string",
+    "w": "#minecraft:wool",
+    "L": "minecraft:leather"
+  },
+  "result": {
+    "id": "riposte:leather_sock",
+    "count": 1
+  }
+}

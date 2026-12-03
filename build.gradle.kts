@@ -1,4 +1,5 @@
 plugins {
+    idea
     id("fabric-loom")
     kotlin("jvm")
     id("dev.mixinmcp.decompile") version "1.5.0"

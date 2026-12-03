@@ -1,0 +1,7 @@
+{
+  "icon": "trinkets:container/slots/cape",
+  "order": 120,
+  "validator_predicates": [
+    "trinkets:default"
+  ]
+}

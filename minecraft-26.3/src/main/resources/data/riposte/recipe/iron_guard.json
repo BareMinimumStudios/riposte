@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "nIn",
+    "ISI",
+    "nIn"
+  ],
+  "key": {
+    "n": "minecraft:iron_nugget",
+    "I": "minecraft:iron_ingot",
+    "S": "minecraft:shield"
+  },
+  "result": {
+    "id": "riposte:iron_guard",
+    "count": 1
+  }
+}

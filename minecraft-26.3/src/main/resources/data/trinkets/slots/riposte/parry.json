@@ -1,0 +1,7 @@
+{
+  "icon": "riposte:container/slots/parry",
+  "order": 100,
+  "validator_predicates": [
+    "trinkets:default"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CIG",
+    "RXG",
+    "CQB"
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "I": "minecraft:iron_ingot",
+    "G": "minecraft:gold_ingot",
+    "R": "minecraft:redstone",
+    "X": "minecraft:glass_pane",
+    "Q": "minecraft:quartz",
+    "B": "minecraft:black_dye"
+  },
+  "result": {
+    "id": "riposte:neural_link",
+    "count": 1
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WDW",
+    "LWL",
+    " W "
+  ],
+  "key": {
+    "W": "minecraft:red_wool",
+    "D": "minecraft:lead",
+    "L": "minecraft:leather"
+  },
+  "result": {
+    "id": "riposte:honorable_cape",
+    "count": 1
+  }
+}

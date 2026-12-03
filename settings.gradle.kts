@@ -1,6 +1,7 @@
 pluginManagement {
     repositories {
         maven("https://maven.fabricmc.net/")
+        maven("https://maven.msrandom.net/repository/cloche/")
         maven("https://maven.neoforged.net/releases")
         maven("https://maven.muon.rip/releases")
         mavenCentral()
@@ -17,3 +18,4 @@ pluginManagement {
 rootProject.name = "riposte"
 include("neoforge")
 include("fabric-1.20.1")
+include("minecraft-26.3")
