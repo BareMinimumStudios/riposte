@@ -17,6 +17,9 @@ Release notes follow [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.
 
 ### Fixed
 
+- Ported hitstop, successful-parry cooldown refunds, and additional accessory effects to NeoForge.
+- Blocked parry input during Better Combat weapon swings on both loaders.
+
 - Added NeoForge accessories to the creative and recipe-browser indexes and restored their chest loot.
 - Localized the Curios Parry slot, restored its icon and item tooltips, and connected NeoForge’s Camera activation setting.
 

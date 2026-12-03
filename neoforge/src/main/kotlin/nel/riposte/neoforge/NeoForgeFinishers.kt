@@ -68,6 +68,12 @@ internal class NeoForgeFinishers(private val config: RiposteConfig.Finishers) {
 
     fun isExecuting(player: ServerPlayer): Boolean = states[player]?.active != null
 
+    fun blocksDamage(entity: LivingEntity, attacker: net.minecraft.world.entity.Entity?): Boolean {
+        if (entity is ServerPlayer && isExecuting(entity)) return true
+        if (config.enemyDamageFinisher) return false
+        return states.any { (player, state) -> state.active?.target === entity && attacker !== player }
+    }
+
     fun credit(player: ServerPlayer, target: LivingEntity, kick: Boolean) {
         if (!config.enableFinishers || !target.isAlive || target === player ||
             !config.isFinisherAllowedFor(BuiltInRegistries.ENTITY_TYPE.getKey(target.type).toString())
@@ -111,6 +117,12 @@ internal class NeoForgeFinishers(private val config: RiposteConfig.Finishers) {
         state.charges.entries.removeIf { (target, charge) ->
             !config.enableFinishers || !target.isAlive || target.level() !== player.level() ||
                 (time - charge.touched) * 50L > config.finisherTimeoutMs.coerceAtLeast(0)
+        }
+
+        if (time % 20L == 0L && config.finisherMode == RiposteConfig.FinisherMode.GAUGE_METER) {
+            for (charge in state.charges.values) {
+                charge.gauge = (charge.gauge - config.finisherGaugeConsumptionPerSecond).coerceIn(0f, 100f)
+            }
         }
 
         val active = state.active

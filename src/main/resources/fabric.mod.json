@@ -43,5 +43,10 @@
 		"fzzy_config": ">=0.7.7",
 		"player_animation_library": ">=1.1.6",
 		"trinkets": ">=3.9.0"
+	},
+	"suggests": {
+		"bettercombat": "*",
+		"modmenu": "*",
+		"firstperson": "*"
 	}
 }

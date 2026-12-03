@@ -63,15 +63,17 @@ class NeoForgeRiposte(bus: IEventBus) {
         })
         val leatherSock = accessory("leather_sock", Rarity.RARE, tooltip = { listOf(text("passive.fall")) })
         val voidGuard = accessory("void_guard", Rarity.EPIC, tooltip = {
-            listOf(text("passive.all"), text("modifier.recharge_rate", config.accessories.voidGuard.rechargeRate))
+            listOf(text("passive.all"), text("passive.infinite_kb"), text("modifier.recharge_rate", config.accessories.voidGuard.rechargeRate))
         })
         val copperGuard = accessory("copper_guard", Rarity.EPIC, tooltip = {
-            listOf(text("passive.projectile"), text("passive.fall"), text("modifier.recharge_rate", config.accessories.copperGuard.rechargeRate))
+            listOf(text("passive.projectile"), text("passive.fall"), text("passive.infinite_kb"), text("modifier.recharge_rate", config.accessories.copperGuard.rechargeRate))
         })
         val bloodlustfulRing = accessory("bloodlustful_ring", Rarity.RARE, unique = true, tooltip = {
             listOf(text("passive.bloodring_1", config.accessories.bloodlustfulRing.windowMultiplier))
         })
-        val honorableCape = accessory("honorable_cape", Rarity.RARE)
+        val honorableCape = accessory("honorable_cape", Rarity.RARE, tooltip = {
+            listOf(text("passive.charge_meter"), text("passive.damage_dealt", config.accessories.honorableCape.damageDealtMultiplier))
+        })
         val neuralLink = accessory("neural_link", Rarity.RARE, tooltip = {
             listOf(text("modifier.recharge_rate_percent", ((config.accessories.neuralLink.rechargeMultiplier - 1) * 100).toInt()))
         })

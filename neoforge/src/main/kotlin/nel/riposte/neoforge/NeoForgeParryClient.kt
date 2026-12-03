@@ -7,6 +7,7 @@ import com.zigythebird.playeranim.api.PlayerAnimationFactory
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonConfiguration
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode
 import com.zigythebird.playeranimcore.enums.PlayState
+import nel.riposte.BetterCombatSwing
 import nel.riposte.RipostePalPlayback
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent
 import com.mojang.blaze3d.platform.InputConstants
@@ -170,6 +171,7 @@ internal object NeoForgeParryClient {
     }
 
     private fun requestParry(client: Minecraft): Boolean {
+        if (BetterCombatSwing.isActive(client)) return false
         val player = client.player ?: return false
         if (!player.isAlive || player.isSpectator || player.isUsingItem && !NeoForgeRiposte.allowsParryWhileUsingItem()) return false
         if (finisherCameraTrack != null && activeAnimation(player) != null) return false
@@ -180,8 +182,8 @@ internal object NeoForgeParryClient {
         return true
     }
 
-    fun startCooldown(duration: Long) {
-        cooldownStartedAt = now()
+    fun startCooldown(duration: Long, elapsed: Long) {
+        cooldownStartedAt = now() - elapsed
         cooldownDuration = duration
     }
 

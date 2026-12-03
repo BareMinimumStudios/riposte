@@ -48,7 +48,7 @@ dependencies {
     modImplementation("net.fabricmc:fabric-language-kotlin:" + versionProperty("fabric_kotlin_version"))
     modImplementation("me.fzzyhmstrs:fzzy_config:" + versionProperty("fzzy_config_version"))
     modImplementation("dev.emi:trinkets:" + versionProperty("trinkets_version"))
-    modImplementation("com.terraformersmc:modmenu:" + versionProperty("modmenu_version"))
+    modLocalRuntime("com.terraformersmc:modmenu:" + versionProperty("modmenu_version"))
     modImplementation("com.zigythebird.playeranim:PlayerAnimationLibFabric:1.1.6+mc.1.21.1")
 
     modCompileOnly("maven.modrinth:first-person-model:" + versionProperty("first_person_model_version"))

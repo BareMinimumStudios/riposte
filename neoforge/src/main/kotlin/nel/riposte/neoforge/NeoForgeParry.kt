@@ -13,15 +13,21 @@ import net.minecraft.sounds.SoundEvents
 import net.minecraft.tags.DamageTypeTags
 import net.minecraft.world.damagesource.DamageTypes
 import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.ai.attributes.AttributeModifier
+import net.minecraft.world.entity.ai.attributes.Attributes
+import net.neoforged.neoforge.event.tick.EntityTickEvent
+import net.neoforged.neoforge.event.tick.PlayerTickEvent
 import net.minecraft.world.entity.projectile.Projectile
 import net.minecraft.world.item.DiggerItem
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.SwordItem
 import net.minecraft.world.item.TridentItem
 import net.neoforged.bus.api.IEventBus
+import net.neoforged.bus.api.EventPriority
 import net.neoforged.neoforge.common.NeoForge
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent
+import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent
 import net.neoforged.neoforge.network.PacketDistributor
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent
 import top.theillusivec4.curios.api.CuriosApi
@@ -32,21 +38,54 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
     private val finishers = NeoForgeFinishers(config.addons.finishers)
     private class State {
         var startedAt = 0L
+        var cooldownStartedAt = 0L
+        var cooldownCredit = 0L
         var succeeded = false
         var counterTarget = -1
         var counterUntil = 0L
+        var leatherSpeedUntil = 0L
+        var attackSpeedUntil = 0L
         var guardedAttacker: UUID? = null
         var guardedTick = -1L
     }
 
     private val states = WeakHashMap<ServerPlayer, State>()
 
+    private val hitstopTicks = WeakHashMap<LivingEntity, Int>()
+    private val leatherSpeedId = ResourceLocation.fromNamespaceAndPath("riposte", "leather_fall_speed")
+    private val shulkerSpeedId = ResourceLocation.fromNamespaceAndPath("riposte", "shulker_attack_speed")
+
     fun register(bus: IEventBus) {
         finishers.register()
+        NeoForge.EVENT_BUS.addListener<LivingIncomingDamageEvent>(EventPriority.HIGHEST) { event ->
+            if (finishers.blocksDamage(event.entity, event.source.entity)) event.isCanceled = true
+        }
         NeoForge.EVENT_BUS.addListener(::parryDamage)
         NeoForge.EVENT_BUS.addListener(::kickCombo)
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, ::applyAccessoryDamage)
+        NeoForge.EVENT_BUS.addListener<LivingKnockBackEvent> { event ->
+            val player = event.entity as? ServerPlayer ?: return@addListener
+            if (equipped(player, NeoForgeRiposte.copperGuard.get()) || equipped(player, NeoForgeRiposte.voidGuard.get())) {
+                event.isCanceled = true
+            }
+        }
+        NeoForge.EVENT_BUS.addListener<EntityTickEvent.Pre> { event ->
+            val entity = event.entity as? LivingEntity ?: return@addListener
+            val ticks = hitstopTicks[entity] ?: return@addListener
+            if (ticks == 1) hitstopTicks.remove(entity) else hitstopTicks[entity] = ticks - 1
+            event.isCanceled = true
+        }
+        NeoForge.EVENT_BUS.addListener<PlayerTickEvent.Post> { event ->
+            val player = event.entity as? ServerPlayer ?: return@addListener
+            val state = states[player] ?: return@addListener
+            val tick = player.serverLevel().gameTime
+            val speed = player.getAttribute(Attributes.MOVEMENT_SPEED)
+            if (tick >= state.leatherSpeedUntil) speed?.removeModifier(leatherSpeedId)
+            val attackSpeed = player.getAttribute(Attributes.ATTACK_SPEED)
+            if (tick >= state.attackSpeedUntil) attackSpeed?.removeModifier(shulkerSpeedId)
+        }
         bus.addListener<RegisterPayloadHandlersEvent> { event ->
-            val registrar = event.registrar("4")
+            val registrar = event.registrar("5")
             registrar.playToServer(ParryRequest.TYPE, ParryRequest.CODEC) { _, context ->
                 context.enqueueWork { (context.player() as? ServerPlayer)?.let(::begin) }
             }
@@ -57,7 +96,7 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
                 context.enqueueWork { NeoForgeParryClient.setPrompt(packet) }
             }
             registrar.playToClient(ParryCooldown.TYPE, ParryCooldown.CODEC) { packet, context ->
-                context.enqueueWork { NeoForgeParryClient.startCooldown(packet.duration) }
+                context.enqueueWork { NeoForgeParryClient.startCooldown(packet.duration, packet.elapsed) }
             }
             registrar.playToClient(ParryAnimation.TYPE, ParryAnimation.CODEC) { packet, context ->
                 context.enqueueWork { NeoForgeParryClient.animate(packet) }
@@ -70,9 +109,11 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
         val state = states.getOrPut(player, ::State)
         val now = now()
         val cooldown = cooldown(player)
-        if (state.startedAt != 0L && now - state.startedAt < cooldown) return
+        if (state.cooldownStartedAt != 0L && now - state.cooldownStartedAt + state.cooldownCredit < cooldown) return
 
         state.startedAt = now
+        state.cooldownStartedAt = now
+        state.cooldownCredit = 0
         state.succeeded = false
         state.counterTarget = -1
         PacketDistributor.sendToPlayer(player, ParryCooldown(cooldown))
@@ -81,8 +122,9 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
 
     private fun parryDamage(event: LivingIncomingDamageEvent) {
         val player = event.entity as? ServerPlayer ?: return
-        val state = states[player] ?: return
         val source = event.source
+        val isFall = source.`is`(DamageTypes.FALL)
+        val state = states[player] ?: if (isFall) states.getOrPut(player, ::State) else return
         val tick = player.serverLevel().gameTime
         val attacker = source.entity as? LivingEntity
         if (attacker != null && attacker.uuid == state.guardedAttacker &&
@@ -91,14 +133,11 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
             event.isCanceled = true
             return
         }
-        if (state.succeeded && !config.allowMultiParry) return
         val bloodring = equipped(player, NeoForgeRiposte.bloodlustfulRing.get())
         val window = config.parryWindowMs * if (bloodring) config.accessories.bloodlustfulRing.windowMultiplier else 1.0
         val time = now()
-        if (time - state.startedAt > window) return
 
         val projectile = source.directEntity as? Projectile
-        val isFall = source.`is`(DamageTypes.FALL)
         val isProjectile = source.`is`(DamageTypeTags.IS_PROJECTILE)
         val voidGuard = equipped(player, NeoForgeRiposte.voidGuard.get())
         val copperGuard = equipped(player, NeoForgeRiposte.copperGuard.get())
@@ -111,6 +150,20 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
         }
         if (!validDamage) return
 
+        if (isFall && (state.startedAt == 0L || time - state.startedAt > window)) {
+            val links = CuriosApi.getCuriosInventory(player)
+                .map { it.findCurios(NeoForgeRiposte.neuralLink.get()).size }.orElse(0)
+            if (links > 0 && time - state.cooldownStartedAt + state.cooldownCredit >= cooldown(player) &&
+                player.random.nextFloat() < config.accessories.neuralLink.autoParryChance * links
+            ) {
+                state.startedAt = time
+                state.cooldownStartedAt = time
+                state.cooldownCredit = 0
+                state.succeeded = false
+            }
+        }
+        if (state.startedAt == 0L || time - state.startedAt > window || state.succeeded && !config.allowMultiParry) return
+
         val lethal = event.amount >= player.health + player.absorptionAmount
         event.isCanceled = true
         state.succeeded = true
@@ -119,6 +172,13 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
             state.guardedTick = tick
         }
         player.clearFire()
+        if (isFall && equipped(player, NeoForgeRiposte.leatherSock.get())) {
+            val settings = config.accessories.leatherSocks
+            state.leatherSpeedUntil = tick + settings.speedDurationTicks
+            player.getAttribute(Attributes.MOVEMENT_SPEED)?.addOrUpdateTransientModifier(
+                AttributeModifier(leatherSpeedId, settings.speedMultiplier, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
+            )
+        }
         if (isProjectile && projectile != null && config.deflectProjectiles) {
             val look = player.lookAngle
             projectile.owner = player
@@ -126,7 +186,12 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
             projectile.deltaMovement = look.scale(projectile.deltaMovement.length().coerceAtLeast(1.5))
             projectile.hurtMarked = true
         } else if (attacker != null && !isProjectile) {
-            knockBack(attacker, player, config.parryKnockback)
+            knockBack(attacker, player, config.parryKnockback * if (ironGuard) config.accessories.ironGuard.knockbackMultiplier else 1.0)
+            if (config.hitstop) {
+                val ticks = (config.hitstopMs / 50).coerceAtLeast(1)
+                hitstopTicks[player] = ticks
+                hitstopTicks[attacker] = ticks
+            }
             finishers.credit(player, attacker, kick = false)
             if (config.kickCombo) {
                 state.counterTarget = attacker.id
@@ -143,6 +208,15 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
             }
         }
 
+        val cooldown = cooldown(player)
+        if (config.enableSuccessParryRecharge) {
+            state.cooldownCredit += (cooldown * config.globalParryCooldownRecharge).toLong()
+        }
+        if (equipped(player, NeoForgeRiposte.honorableCape.get())) {
+            state.cooldownCredit += (cooldown * config.accessories.honorableCape.cooldownCharge).toLong()
+        }
+        PacketDistributor.sendToPlayer(player, ParryCooldown(cooldown, time - state.cooldownStartedAt + state.cooldownCredit))
+
         val animation = when {
             isFall -> "parry_fall_damage"
             hasRiposteWeapon(player) -> "parry_weapon"
@@ -154,6 +228,28 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
         player.serverLevel().sendParticles(ParticleTypes.FIREWORK, player.x, player.eyeY, player.z, 12, 0.25, 0.25, 0.25, 0.1)
     }
 
+    private fun applyAccessoryDamage(event: LivingIncomingDamageEvent) {
+        val attacker = event.source.entity as? ServerPlayer
+        val victim = event.entity
+        var amount = event.amount
+        if (attacker != null) {
+            val accessories = config.accessories
+            if (equipped(attacker, NeoForgeRiposte.honorableCape.get())) {
+                amount *= accessories.honorableCape.damageDealtMultiplier.toFloat()
+            }
+            val state = states[attacker]
+            if (state != null && state.counterTarget == victim.id && now() <= state.counterUntil &&
+                equipped(attacker, NeoForgeRiposte.bloodlustfulRing.get())
+            ) {
+                amount *= accessories.bloodlustfulRing.kickDamageMultiplier.toFloat()
+            }
+        }
+        if (victim is ServerPlayer && equipped(victim, NeoForgeRiposte.bloodlustfulRing.get())) {
+            amount *= config.accessories.bloodlustfulRing.damageTakenMultiplier.toFloat()
+        }
+        event.amount = amount
+    }
+
     private fun kickCombo(event: LivingDamageEvent.Post) {
         if (!config.kickCombo || event.newDamage <= 0f) return
         val player = event.source.entity as? ServerPlayer ?: return
@@ -163,6 +259,13 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
         if (state.counterTarget != target.id || now() > state.counterUntil) return
 
         state.counterTarget = -1
+        if (equipped(player, NeoForgeRiposte.shulkerHeadPlate.get())) {
+            val settings = config.accessories.shulkerHeadPlate
+            state.attackSpeedUntil = player.serverLevel().gameTime + settings.attackSpeedDurationTicks
+            player.getAttribute(Attributes.ATTACK_SPEED)?.addOrUpdateTransientModifier(
+                AttributeModifier(shulkerSpeedId, settings.attackSpeedBoost, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
+            )
+        }
         finishers.credit(player, target, kick = true)
         knockBack(target, player, config.parryKnockback * config.kickComboKnockbackMultiplier)
         animate(player, if (hasRiposteWeapon(player)) "weapon_kick_hit" else "kick_hit")
@@ -263,14 +366,17 @@ internal data class ParryAnimation(
     }
 }
 
-internal data class ParryCooldown(val duration: Long) : CustomPacketPayload {
+internal data class ParryCooldown(val duration: Long, val elapsed: Long = 0L) : CustomPacketPayload {
     override fun type(): CustomPacketPayload.Type<ParryCooldown> = TYPE
 
     companion object {
         val TYPE = CustomPacketPayload.Type<ParryCooldown>(ResourceLocation.fromNamespaceAndPath("riposte", "parry_cooldown"))
         val CODEC: StreamCodec<RegistryFriendlyByteBuf, ParryCooldown> = StreamCodec.of(
-            { buffer, packet -> buffer.writeVarLong(packet.duration) },
-            { buffer -> ParryCooldown(buffer.readVarLong()) },
+            { buffer, packet ->
+                buffer.writeVarLong(packet.duration)
+                buffer.writeVarLong(packet.elapsed)
+            },
+            { buffer -> ParryCooldown(buffer.readVarLong(), buffer.readVarLong()) },
         )
     }
 }

@@ -94,7 +94,10 @@ jobs:
             fabric-language-kotlin(required){modrinth:fabric-language-kotlin}{curseforge:fabric-language-kotlin}
             fzzy_config(required){modrinth:fzzy-config}{curseforge:fzzy-config}
             trinkets(required){modrinth:trinkets}{curseforge:trinkets}
+            modmenu(optional){modrinth:modmenu}{curseforge:modmenu}
+            firstperson(optional){modrinth:first-person-model}{curseforge:first-person-model}
             player-animation-library(required){modrinth:player-animation-library}{curseforge:1283899}
+            bettercombat(optional){modrinth:better-combat}{curseforge:639842}
       - name: Publish NeoForge release
         if: inputs.target != 'github'
         uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075 # v3.3.1
@@ -116,6 +119,7 @@ jobs:
             fzzy_config(required){modrinth:fzzy-config}{curseforge:fzzy-config}
             curios(required){modrinth:curios}{curseforge:curios}
             player-animation-library(required){modrinth:player-animation-library}{curseforge:1283899}
+            bettercombat(optional){modrinth:better-combat}{curseforge:639842}
       - name: Publish GitHub release
         if: inputs.target == 'github' || inputs.target == 'all'
         uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075 # v3.3.1

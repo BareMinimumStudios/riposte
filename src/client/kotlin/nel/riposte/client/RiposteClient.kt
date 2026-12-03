@@ -7,6 +7,7 @@ import com.zigythebird.playeranim.api.PlayerAnimationFactory
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonConfiguration
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode
 import com.zigythebird.playeranimcore.enums.PlayState
+import nel.riposte.BetterCombatSwing
 import nel.riposte.RipostePalPlayback
 import com.mojang.blaze3d.systems.RenderSystem
 import dev.emi.trinkets.api.client.TrinketRenderer
@@ -412,6 +413,7 @@ class RiposteClient : ClientModInitializer {
     }
 
     private fun attemptParry(client: MinecraftClient): Boolean {
+        if (BetterCombatSwing.isActive(client)) return false
         val player = client.player ?: return false
         if ((player as FinisherData).isExecutingFinisher) return false
         val data = player as ParryData

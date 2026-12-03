@@ -56,7 +56,7 @@ Riposte supports Minecraft 1.21.1 and Java 21. Install the Riposte JAR for your 
 - **NeoForge:** [Kotlin for Forge](https://modrinth.com/mod/kotlin-for-forge) and [Curios](https://modrinth.com/mod/curios).
 - **Both loaders:** [Fzzy Config](https://modrinth.com/mod/fzzy-config) and [Player Animation Library](https://modrinth.com/mod/player-animation-library). On NeoForge dedicated servers, PAL is optional server-side.
 
-Use matching Riposte builds on the client and server.
+Use matching Riposte builds on the client and server. [Better Combat](https://modrinth.com/mod/better-combat) is optional. Riposte waits for its weapon swing to finish before accepting parry input.
 
 ## Make it your own
 

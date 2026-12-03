@@ -57,7 +57,7 @@ Riposte uses **Trinkets** on Fabric and **Curios** on NeoForge. Equip accessorie
 | Bloodlustful Ring | Extends the active parry window. |
 | Neural Link | Speeds up parry recharge. |
 | Shulker Head Plate | Adds a head accessory slot. |
-| Honorable Cape | On Fabric, successful parries refund part of the cooldown. |
+| Honorable Cape | Successful parries refund part of the cooldown. |
 
 Some secondary effects vary by loader or server configuration. Iron Guard, Leather Socks, Bloodlustful Ring, Honorable Cape, and Neural Link have recipes. Look for other guards and the Shulker Head Plate in structure chests. On NeoForge, all eight accessories appear in the **Riposte** creative tab.
 
@@ -73,13 +73,13 @@ Riposte supports Minecraft 1.21.1 and Java 21. Install the Riposte JAR for your 
 
 [Mod Menu](https://modrinth.com/mod/modmenu) is optional on Fabric. PAL is optional on NeoForge dedicated servers.
 
-Use matching Riposte builds on the client and server.
+Use matching Riposte builds on the client and server. [Better Combat](https://modrinth.com/mod/better-combat) is optional. Riposte waits for its weapon swing to finish before accepting parry input.
 
 ## Settings
 
 - **Server** controls the parry window, cooldown, multi-parry, parrying while using an item, knockback, deflection, kick timing, and finisher eligibility. It also controls accessory effects that depend on server rules.
 - **Client** controls key bindings in Minecraft’s Controls menu and visual preferences such as camera recoil, FOV changes, combat flash, and the cooldown HUD in Riposte’s config. Turn off **Show Cooldown HUD** to hide the meter. **F1** hides Riposte’s HUD and finisher prompt with the rest of Minecraft’s HUD.
-- Both loaders offer **Camera** parry activation as an alternative to the default keybind. It triggers when you right-click an entity in range. Hitstop and automatic cooldown refunds after a successful parry are available on Fabric.
+- Both loaders offer **Camera** parry activation as an alternative to the default keybind. It triggers when you right-click an entity in range. Both loaders support hitstop and success-parry cooldown refunds.
 
 ## Build from source
 
