@@ -15,38 +15,25 @@
 
 <p align="center"><strong>Minecraft 1.20.1, 1.21.1 &amp; 26.3 · Client &amp; Server</strong></p>
 
-Riposte adds active defense to Minecraft combat. Catch a sword swing just before it lands, then kick the attacker back to make room. With the right gear you can send an arrow back the way it came or time a parry as you hit the ground. Optional finishers let you execute weakened enemies after building an opening.
-
+Parry incoming attacks, counter with a kick, and finish weakened enemies with cinematic takedowns.
 
 [Controls](#parry-kick-finish) · [Accessories](#accessories) · [Installation](#installation) · [Settings](#settings) · [Changelog](CHANGELOG.md)
 
 ## Parry, kick, finish
 
-### Time your counter
+Press **R** just before a hit lands. Strike the same attacker during the counter window to follow the parry with a kick.
 
-Press **R** just before an incoming hit. A successful melee parry knocks the attacker back. Attack that same enemy during the follow-up window to trigger a kick combo and send them farther away.
+![A zombie approaches and attacks, then gets parried and kicked back](docs/media/parry-and-kick.gif)
 
-![Timing a parry against a melee attack](https://cdn.modrinth.com/data/dMV6OgNj/images/e1454f244cadc5414bfbd0cebe1f298f08eb6b2e.gif)
+Enable **Finishers** in the server config to unlock takedowns. Build progress through parries or kick combos, then press **H** when the prompt appears over a weakened enemy.
 
-![Following a parry with an attack to trigger the kick combo](https://cdn.modrinth.com/data/dMV6OgNj/images/f518f7715a516c3ad9eba5100f6d69f05bc1cac7.gif)
-
-### Parry projectiles and fall damage
-
-Equip an Iron Guard or Copper Guard to parry projectiles. With projectile deflection enabled, aim where you want the projectile to go. Leather Socks or a Copper Guard let you parry fall damage.
-
-![Aiming a parry to deflect a projectile back at an attacker](https://cdn.modrinth.com/data/dMV6OgNj/images/28b1064934cd36dbca20d3b9e739ae58fc0a581e.gif)
-
-![Parrying fall damage with an equipped accessory](https://cdn.modrinth.com/data/dMV6OgNj/images/cf0dd245d56323fab64deda882842e65cc35c6a2.gif)
-
-### Execute a finisher
-
-Finishers are off by default. Enable **Finishers** in the server config, then build the gauge or meet the required parry count. The server can award progress for parries, kick combos, or both. When an eligible enemy displays a finisher prompt, press **H** by default.
+![Parrying a weakened zombie opens a sword finisher](docs/media/sword-finisher.gif)
 
 ## Accessories
 
-Riposte uses **Trinkets** on Fabric and **Curios** on NeoForge. Equip accessories in their dedicated slots to change what you can parry and how often. The original Trinkets demo shows the Fabric interface.
+Equip a guard to deflect projectiles, or use Leather Socks or Copper Guard to parry fall damage. Other accessories adjust timing, recharge, or equipment slots.
 
-![Equipping Riposte accessories in the Trinkets interface](https://cdn.modrinth.com/data/dMV6OgNj/images/b2278858ccca8dfd60198a2e6029f0ac012f9048.gif)
+![Eight accessories in the Riposte creative tab](docs/media/accessories.png)
 
 | Accessory | What it does |
 | --- | --- |
