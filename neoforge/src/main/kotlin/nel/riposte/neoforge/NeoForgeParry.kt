@@ -3,6 +3,7 @@ package nel.riposte.neoforge
 import nel.riposte.FinisherCameraTrack
 import nel.riposte.ParryAnimations
 import nel.riposte.FinisherCameraCue
+import nel.riposte.combat.ParryTiming
 import nel.riposte.config.RiposteConfig
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.network.RegistryFriendlyByteBuf
@@ -38,10 +39,7 @@ import java.util.WeakHashMap
 internal class NeoForgeParry(private val config: RiposteConfig) {
     private val finishers = NeoForgeFinishers(config.addons.finishers)
     private class State {
-        var startedAt = 0L
-        var cooldownStartedAt = 0L
-        var cooldownCredit = 0L
-        var succeeded = false
+        val timing = ParryTiming()
         var counterTarget = -1
         var counterUntil = 0L
         var leatherSpeedUntil = 0L
@@ -113,12 +111,9 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
         val state = states.getOrPut(player, ::State)
         val now = now()
         val cooldown = cooldown(player)
-        if (state.cooldownStartedAt != 0L && now - state.cooldownStartedAt + state.cooldownCredit < cooldown) return
+        if (!state.timing.canBegin(now, cooldown)) return
 
-        state.startedAt = now
-        state.cooldownStartedAt = now
-        state.cooldownCredit = 0
-        state.succeeded = false
+        state.timing.begin(now)
         state.counterTarget = -1
         PacketDistributor.sendToPlayer(player, ParryCooldown(cooldown))
         animate(player, if (hasRiposteWeapon(player)) "parry_weapon_ready" else "parry_fist_ready")
@@ -154,23 +149,20 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
         }
         if (!validDamage) return
 
-        if (isFall && (state.startedAt == 0L || time - state.startedAt > window)) {
+        if (isFall && !state.timing.isOpen(time, window)) {
             val links = CuriosApi.getCuriosInventory(player)
                 .map { it.findCurios(NeoForgeRiposte.neuralLink.get()).size }.orElse(0)
-            if (links > 0 && time - state.cooldownStartedAt + state.cooldownCredit >= cooldown(player) &&
+            if (links > 0 && state.timing.elapsedCooldown(time) >= cooldown(player) &&
                 player.random.nextFloat() < config.accessories.neuralLink.autoParryChance * links
             ) {
-                state.startedAt = time
-                state.cooldownStartedAt = time
-                state.cooldownCredit = 0
-                state.succeeded = false
+                state.timing.begin(time)
             }
         }
-        if (state.startedAt == 0L || time - state.startedAt > window || state.succeeded && !config.allowMultiParry) return
+        if (!state.timing.canParry(time, window, config.allowMultiParry)) return
 
         val lethal = event.amount >= player.health + player.absorptionAmount
         event.isCanceled = true
-        state.succeeded = true
+        state.timing.recordSuccess()
         if (attacker != null) {
             state.guardedAttacker = attacker.uuid
             state.guardedTick = tick
@@ -214,12 +206,12 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
 
         val cooldown = cooldown(player)
         if (config.enableSuccessParryRecharge) {
-            state.cooldownCredit += (cooldown * config.globalParryCooldownRecharge).toLong()
+            state.timing.refundCooldown((cooldown * config.globalParryCooldownRecharge).toLong())
         }
         if (equipped(player, NeoForgeRiposte.honorableCape.get())) {
-            state.cooldownCredit += (cooldown * config.accessories.honorableCape.cooldownCharge).toLong()
+            state.timing.refundCooldown((cooldown * config.accessories.honorableCape.cooldownCharge).toLong())
         }
-        PacketDistributor.sendToPlayer(player, ParryCooldown(cooldown, time - state.cooldownStartedAt + state.cooldownCredit))
+        PacketDistributor.sendToPlayer(player, ParryCooldown(cooldown, state.timing.elapsedCooldown(time)))
 
         val animation = if (isFall) ParryAnimations.FALL else ParryAnimations.groundVariant(hasRiposteWeapon(player))
         animate(player, animation)

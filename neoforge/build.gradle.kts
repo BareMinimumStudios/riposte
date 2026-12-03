@@ -12,6 +12,7 @@ kotlin {
     jvmToolchain(21)
     sourceSets.named("main") {
         kotlin.srcDir(rootProject.file("src/main/kotlin/nel/riposte/config"))
+        kotlin.srcDir(rootProject.file("src/main/kotlin/nel/riposte/combat"))
         kotlin.srcDir(rootProject.file("src/main/kotlin/nel/riposte/finisher"))
     }
 }
