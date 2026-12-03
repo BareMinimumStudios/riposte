@@ -4,6 +4,7 @@ import eu.pb4.trinkets.api.TrinketsApi
 import nel.riposte.combat.ParryTiming
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.Identifier
+import net.minecraft.server.TickTask
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.tags.DamageTypeTags
@@ -12,6 +13,8 @@ import net.minecraft.world.damagesource.DamageTypes
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.ai.attributes.AttributeModifier
 import net.minecraft.world.entity.ai.attributes.Attributes
+import net.minecraft.world.entity.projectile.Projectile
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow
 import net.minecraft.world.phys.Vec3
 import java.util.UUID
 import java.util.WeakHashMap
@@ -24,9 +27,11 @@ internal object ServerParry {
         var counterTarget: UUID? = null
         var counterUntil = 0L
         var attackSpeedUntil = 0L
+        var fallSpeedUntil = 0L
     }
 
     private val states = WeakHashMap<ServerPlayer, State>()
+    private val fallSpeedId = Identifier.fromNamespaceAndPath("riposte", "leather_fall_speed")
     private val shulkerSpeedId = Identifier.fromNamespaceAndPath("riposte", "shulker_attack_speed")
 
     fun begin(player: ServerPlayer): Boolean {
@@ -53,10 +58,11 @@ internal object ServerParry {
         val voidGuard = equipped(player, Accessory.VOID_GUARD)
         val copperGuard = equipped(player, Accessory.COPPER_GUARD)
         val ironGuard = equipped(player, Accessory.IRON_GUARD)
+        val leatherSock = falling && equipped(player, Accessory.LEATHER_SOCK)
         val projectile = source.`is`(DamageTypeTags.IS_PROJECTILE)
         val permitted = when {
             voidGuard -> true
-            falling -> copperGuard || equipped(player, Accessory.LEATHER_SOCK)
+            falling -> copperGuard || leatherSock
             projectile -> ironGuard || copperGuard
             else -> attacker != null && attacker === source.directEntity
         }
@@ -78,7 +84,17 @@ internal object ServerParry {
             state.guardedAttacker = attacker.uuid
             state.guardedTick = tick
         }
-        if (attacker != null && !projectile && attacker === source.directEntity) {
+        if (leatherSock) {
+            val settings = config.accessories.leatherSocks
+            state.fallSpeedUntil = tick + settings.speedDurationTicks
+            player.getAttribute(Attributes.MOVEMENT_SPEED)?.addOrUpdateTransientModifier(
+                AttributeModifier(fallSpeedId, settings.speedMultiplier, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
+            )
+        }
+        val incomingProjectile = source.directEntity as? Projectile
+        if (projectile && incomingProjectile != null && config.deflectProjectiles) {
+            deflect(incomingProjectile, player)
+        } else if (attacker != null && !projectile && attacker === source.directEntity) {
             val strength = config.parryKnockback *
                 if (ironGuard) config.accessories.ironGuard.knockbackMultiplier else 1.0
             knockBack(attacker, player, strength, player.damageSources().playerAttack(player), 0f)
@@ -103,6 +119,7 @@ internal object ServerParry {
         if (equipped(player, Accessory.HONORABLE_CAPE)) {
             state.timing.refundCooldown((cooldown * config.accessories.honorableCape.cooldownCharge).toLong())
         }
+        player.playSound(if (falling) SoundEvents.PLAYER_ATTACK_SWEEP else SoundEvents.SHIELD_BLOCK.value(), 0.8f, 1f)
         return true
     }
 
@@ -128,9 +145,35 @@ internal object ServerParry {
 
     fun tick(player: ServerPlayer) {
         val state = states[player] ?: return
-        if (state.attackSpeedUntil != 0L && player.level().gameTime >= state.attackSpeedUntil) {
+        val tick = player.level().gameTime
+        if (state.fallSpeedUntil != 0L && tick >= state.fallSpeedUntil) {
+            state.fallSpeedUntil = 0
+            player.getAttribute(Attributes.MOVEMENT_SPEED)?.removeModifier(fallSpeedId)
+        }
+        if (state.attackSpeedUntil != 0L && tick >= state.attackSpeedUntil) {
             state.attackSpeedUntil = 0
             player.getAttribute(Attributes.ATTACK_SPEED)?.removeModifier(shulkerSpeedId)
+        }
+    }
+
+    private fun deflect(projectile: Projectile, player: ServerPlayer) {
+        val look = player.lookAngle
+        val position = player.eyePosition.add(look)
+        val velocity = look.scale(projectile.deltaMovement.length().coerceAtLeast(1.5))
+        projectile.setOwner(player)
+        projectile.setPos(position)
+        projectile.deltaMovement = velocity
+        projectile.needsSync = true
+        if (projectile is AbstractArrow) {
+            // Arrow collision can reverse velocity after the canceled damage call returns.
+            val server = player.level().server
+            server.schedule(TickTask(server.tickCount) {
+                if (!projectile.isRemoved && projectile.owner === player && projectile.deltaMovement.dot(velocity) <= 0.0) {
+                    projectile.setPos(position)
+                    projectile.deltaMovement = velocity
+                    projectile.needsSync = true
+                }
+            })
         }
     }
 
