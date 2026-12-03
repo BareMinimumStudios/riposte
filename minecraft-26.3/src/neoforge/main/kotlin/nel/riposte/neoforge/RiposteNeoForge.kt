@@ -9,6 +9,7 @@ import nel.riposte.ParryCooldown
 import nel.riposte.ParryRequest
 import nel.riposte.ParryParticles
 import nel.riposte.RiposteSettings
+import nel.riposte.RiposteSound
 import nel.riposte.ServerFinishers
 import nel.riposte.ServerParry
 import nel.riposte.accessoryTabId
@@ -19,6 +20,7 @@ import net.neoforged.fml.loading.FMLEnvironment
 import net.minecraft.core.registries.Registries
 import net.minecraft.core.particles.SimpleParticleType
 import net.minecraft.server.level.ServerPlayer
+import net.minecraft.sounds.SoundEvent
 import net.minecraft.world.item.CreativeModeTab
 import net.minecraft.world.item.Item
 import net.neoforged.bus.api.IEventBus
@@ -81,6 +83,10 @@ class RiposteNeoForge(bus: IEventBus) {
             register.register<Item>(accessory.path, Supplier(accessory::create))
         }
         register.register(bus)
+
+        val sounds = DeferredRegister.create(Registries.SOUND_EVENT, "riposte")
+        for (entry in RiposteSound.entries) sounds.register<SoundEvent>(entry.id.path, Supplier { entry.sound })
+        sounds.register(bus)
 
         val particles = DeferredRegister.create(Registries.PARTICLE_TYPE, "riposte")
         for ((id, type) in ParryParticles.entries) particles.register<SimpleParticleType>(id.path, Supplier { type })

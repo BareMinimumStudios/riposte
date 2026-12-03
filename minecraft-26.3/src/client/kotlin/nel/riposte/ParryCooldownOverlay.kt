@@ -5,13 +5,11 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.resources.Identifier
-import net.minecraft.sounds.SoundEvent
 
 internal object ParryCooldownOverlay {
     private val full = texture("cooldown_parry")
     private val empty = texture("cooldown_parry_empty")
     private val charging = texture("cooldown_parry_charging")
-    private val readySound = SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("riposte", "cooldown_charge_finish"))
     private var wasCharging = false
     private var startedAt: Long? = null
     private var duration = 0L
@@ -44,7 +42,7 @@ internal object ParryCooldownOverlay {
             return
         }
         if (icon.ready && wasCharging && config.playCooldownSound) {
-            client.soundManager.play(SimpleSoundInstance.forUI(readySound, 1f, 0.7f + player.random.nextFloat() * 0.6f))
+            client.soundManager.play(SimpleSoundInstance.forUI(RiposteSound.COOLDOWN_READY.sound, 1f, 0.7f + player.random.nextFloat() * 0.6f))
         }
         wasCharging = !icon.ready
         val pose = graphics.pose()

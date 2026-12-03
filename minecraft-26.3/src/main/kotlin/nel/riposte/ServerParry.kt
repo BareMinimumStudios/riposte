@@ -6,7 +6,6 @@ import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.Identifier
 import net.minecraft.server.TickTask
 import net.minecraft.server.level.ServerPlayer
-import net.minecraft.sounds.SoundEvents
 import net.minecraft.tags.DamageTypeTags
 import net.minecraft.world.damagesource.DamageSource
 import net.minecraft.world.damagesource.DamageTypes
@@ -49,7 +48,9 @@ internal object ServerParry {
         state.timing.begin(now)
         state.counterTarget = null
         sendCooldown(player, ParryCooldown(cooldown, 0))
-        animate(player, if (hasRiposteWeapon(player)) "parry_weapon_ready" else "parry_fist_ready")
+        val armed = hasRiposteWeapon(player)
+        animate(player, if (armed) "parry_weapon_ready" else "parry_fist_ready")
+        (if (armed) RiposteSound.WEAPON_READY else RiposteSound.FIST_READY).play(player, 0.25f)
         return true
     }
 
@@ -135,9 +136,17 @@ internal object ServerParry {
         }
         sendCooldown(player, ParryCooldown(cooldown, state.timing.elapsedCooldown(now)))
         val lethal = amount >= player.health + player.absorptionAmount
-        animate(player, if (falling) ParryAnimations.FALL else ParryAnimations.groundVariant(hasRiposteWeapon(player)), heavy = lethal)
+        val armed = hasRiposteWeapon(player)
+        val heavy = amount >= player.maxHealth * 0.4f
+        animate(player, if (falling) ParryAnimations.FALL else ParryAnimations.groundVariant(armed), heavy = heavy)
         if (lethal) animate(player, "lethal_outline")
-        player.playSound(if (falling) SoundEvents.PLAYER_ATTACK_SWEEP else SoundEvents.SHIELD_BLOCK.value(), 0.8f, 1f)
+        val sound = when {
+            falling -> RiposteSound.PARRY_ROLL
+            lethal -> RiposteSound.LETHAL_PARRY
+            armed -> RiposteSound.WEAPON_PARRY
+            else -> RiposteSound.NORMAL_PARRY
+        }
+        sound.play(player)
         return true
     }
 
@@ -185,7 +194,7 @@ internal object ServerParry {
         }
         knockBack(target, player, config.parryKnockback * config.kickComboKnockbackMultiplier, source, amount)
         animate(player, if (hasRiposteWeapon(player)) "weapon_kick_hit" else "kick_hit")
-        player.playSound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1f, 1f)
+        RiposteSound.KICK_COMBO.play(player)
     }
 
     fun consumeHitstop(entity: LivingEntity): Boolean {

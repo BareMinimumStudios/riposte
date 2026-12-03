@@ -9,6 +9,7 @@ import nel.riposte.ParryCooldown
 import nel.riposte.ParryRequest
 import nel.riposte.ParryParticles
 import nel.riposte.RiposteSettings
+import nel.riposte.RiposteSound
 import nel.riposte.ServerFinishers
 import nel.riposte.ServerParry
 import nel.riposte.accessoryTabId
@@ -69,6 +70,7 @@ class RiposteFabric : ModInitializer {
             ServerParry.begin(context.player())
         }
         registerAccessoryAttributes()
+        for (entry in RiposteSound.entries) Registry.register(BuiltInRegistries.SOUND_EVENT, entry.id, entry.sound)
         for ((id, type) in ParryParticles.entries) Registry.register(BuiltInRegistries.PARTICLE_TYPE, id, type)
         for (accessory in Accessory.entries) {
             Registry.register(BuiltInRegistries.ITEM, accessory.key, accessory.create())
