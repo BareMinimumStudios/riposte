@@ -38,7 +38,6 @@ object EMFCompat {
                 }
 
             registerMethod.invoke(null, pauseCondition)
-            Riposte.LOGGER.info("Successfully registered Configurable EMF Animation Pause Condition for Riposte.")
         } catch (e: kotlin.Throwable) {
             Riposte.LOGGER.debug("EMF Animation API not found or unsupported version. Skipping compat.")
         }

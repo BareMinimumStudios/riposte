@@ -91,12 +91,14 @@ class NeoForgeRiposte(bus: IEventBus) {
             ironGuard, leatherSock, voidGuard, copperGuard, bloodlustfulRing, honorableCape, neuralLink, shulkerHeadPlate,
         )
 
-        private val riposteTab = tabs.register("riposte") { ->
-            CreativeModeTab.builder()
-                .title(Component.translatable("itemGroup.riposte"))
-                .icon { ItemStack(ironGuard.get()) }
-                .displayItems { _, output -> accessories.forEach { output.accept(it.get()) } }
-                .build()
+        init {
+            tabs.register("riposte") { ->
+                CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.riposte"))
+                    .icon { ItemStack(ironGuard.get()) }
+                    .displayItems { _, output -> accessories.forEach { output.accept(it.get()) } }
+                    .build()
+            }
         }
 
         private fun text(key: String, vararg args: Any): Component =
