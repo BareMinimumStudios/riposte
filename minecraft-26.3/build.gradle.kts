@@ -23,6 +23,9 @@ repositories {
 
 kotlin {
     jvmToolchain(25)
+    sourceSets.matching { it.name == "fabric" || it.name == "neoforge" }.configureEach {
+        kotlin.srcDir("src/client/kotlin")
+    }
     sourceSets.named("main") {
         kotlin.srcDir(rootProject.file("src/main/kotlin/nel/riposte/config"))
         kotlin.srcDir(rootProject.file("src/main/kotlin/nel/riposte/combat"))
@@ -112,6 +115,7 @@ tasks.withType<ProcessResources>().matching {
 }.configureEach {
     from(rootProject.file("src/main/resources")) {
         include("assets/riposte/icon.png", "assets/riposte/models/item/**", "assets/riposte/lang/**")
+        include("assets/riposte/textures/gui/cooldown_parry*.png", "assets/riposte/sounds/**", "assets/riposte/sounds.json")
         include("assets/riposte/textures/item/**", "data/riposte/tags/item/**")
         include("data/trinkets/**")
         exclude("data/trinkets/slots/riposte/**", "data/trinkets/slots/chest/charm.json")

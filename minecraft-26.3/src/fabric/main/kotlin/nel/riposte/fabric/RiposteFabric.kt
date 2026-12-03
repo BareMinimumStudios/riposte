@@ -1,6 +1,7 @@
 package nel.riposte.fabric
 
 import nel.riposte.Accessory
+import nel.riposte.ParryCooldown
 import nel.riposte.ParryRequest
 import nel.riposte.RiposteSettings
 import nel.riposte.ServerParry
@@ -34,6 +35,8 @@ class RiposteFabric : ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register { server ->
             server.playerList.players.forEach(ServerParry::tick)
         }
+        PayloadTypeRegistry.clientboundPlay().register(ParryCooldown.TYPE, ParryCooldown.CODEC)
+        ServerParry.sendCooldown = ServerPlayNetworking::send
         PayloadTypeRegistry.serverboundPlay().register(ParryRequest.TYPE, ParryRequest.CODEC)
         ServerPlayNetworking.registerGlobalReceiver(ParryRequest.TYPE) { _, context ->
             ServerParry.begin(context.player())

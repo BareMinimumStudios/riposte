@@ -1,6 +1,7 @@
 package nel.riposte.neoforge
 
 import nel.riposte.Accessory
+import nel.riposte.ParryCooldown
 import nel.riposte.ParryRequest
 import nel.riposte.RiposteSettings
 import nel.riposte.ServerParry
@@ -19,6 +20,7 @@ import net.neoforged.neoforge.common.NeoForge
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent
 import net.neoforged.neoforge.event.tick.PlayerTickEvent
+import net.neoforged.neoforge.network.PacketDistributor
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent
 import net.neoforged.neoforge.registries.DeferredRegister
 import net.neoforged.neoforge.registries.RegisterEvent
@@ -38,8 +40,11 @@ class RiposteNeoForge(bus: IEventBus) {
         NeoForge.EVENT_BUS.addListener<PlayerTickEvent.Post> { event ->
             (event.entity as? ServerPlayer)?.let(ServerParry::tick)
         }
+        ServerParry.sendCooldown = { player, packet -> PacketDistributor.sendToPlayer(player, packet) }
         bus.addListener<RegisterPayloadHandlersEvent> { event ->
-            event.registrar("1").playToServer(ParryRequest.TYPE, ParryRequest.CODEC) { _, context ->
+            val registrar = event.registrar("2")
+            registrar.playToClient(ParryCooldown.TYPE, ParryCooldown.CODEC)
+            registrar.playToServer(ParryRequest.TYPE, ParryRequest.CODEC) { _, context ->
                 (context.player() as? ServerPlayer)?.let(ServerParry::begin)
             }
         }

@@ -30,6 +30,8 @@ internal object ServerParry {
         var fallSpeedUntil = 0L
     }
 
+    var sendCooldown: (ServerPlayer, ParryCooldown) -> Unit = { _, _ -> }
+
     private val states = WeakHashMap<ServerPlayer, State>()
     private val fallSpeedId = Identifier.fromNamespaceAndPath("riposte", "leather_fall_speed")
     private val shulkerSpeedId = Identifier.fromNamespaceAndPath("riposte", "shulker_attack_speed")
@@ -39,9 +41,11 @@ internal object ServerParry {
         if (!player.isAlive || player.isSpectator || (!config.allowParryWhileUsingItem && player.isUsingItem)) return false
         val state = states.getOrPut(player, ::State)
         val now = now()
-        if (!state.timing.canBegin(now, cooldown(player))) return false
+        val cooldown = cooldown(player)
+        if (!state.timing.canBegin(now, cooldown)) return false
         state.timing.begin(now)
         state.counterTarget = null
+        sendCooldown(player, ParryCooldown(cooldown, 0))
         return true
     }
 
@@ -119,6 +123,7 @@ internal object ServerParry {
         if (equipped(player, Accessory.HONORABLE_CAPE)) {
             state.timing.refundCooldown((cooldown * config.accessories.honorableCape.cooldownCharge).toLong())
         }
+        sendCooldown(player, ParryCooldown(cooldown, state.timing.elapsedCooldown(now)))
         player.playSound(if (falling) SoundEvents.PLAYER_ATTACK_SWEEP else SoundEvents.SHIELD_BLOCK.value(), 0.8f, 1f)
         return true
     }

@@ -1,11 +1,14 @@
 package nel.riposte.fabric
 
+import nel.riposte.ParryCooldown
+import nel.riposte.ParryCooldownOverlay
 import nel.riposte.ParryRequest
 import nel.riposte.RiposteSettings
 import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
 import net.minecraft.client.KeyMapping
 import net.minecraft.resources.Identifier
 import com.mojang.blaze3d.platform.InputConstants
@@ -13,9 +16,14 @@ import com.mojang.blaze3d.platform.InputConstants
 class RiposteFabricClient : ClientModInitializer {
     override fun onInitializeClient() {
         RiposteSettings.registerClient()
+        ClientPlayNetworking.registerGlobalReceiver(ParryCooldown.TYPE) { packet, _ -> ParryCooldownOverlay.update(packet) }
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("riposte", "cooldown")) { graphics, _ ->
+            ParryCooldownOverlay.render(graphics)
+        }
         val category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("riposte", "keys"))
         val parry = KeyMappingHelper.registerKeyMapping(KeyMapping("key.riposte.parry", InputConstants.KEY_R, category))
         ClientTickEvents.END_CLIENT_TICK.register { client ->
+            if (client.player == null) ParryCooldownOverlay.reset()
             while (parry.consumeClick()) {
                 if (client.player != null && client.gui.screen() == null && ClientPlayNetworking.canSend(ParryRequest.TYPE)) {
                     ClientPlayNetworking.send(ParryRequest)
