@@ -16,7 +16,9 @@ import net.minecraft.world.item.Item
 import net.neoforged.bus.api.IEventBus
 import net.neoforged.fml.common.Mod
 import net.neoforged.neoforge.common.NeoForge
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent
+import net.neoforged.neoforge.event.tick.PlayerTickEvent
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent
 import net.neoforged.neoforge.registries.DeferredRegister
 import net.neoforged.neoforge.registries.RegisterEvent
@@ -29,6 +31,12 @@ class RiposteNeoForge(bus: IEventBus) {
         NeoForge.EVENT_BUS.addListener<LivingIncomingDamageEvent> { event ->
             val player = event.entity as? ServerPlayer ?: return@addListener
             if (ServerParry.preventsDamage(player, event.source)) event.isCanceled = true
+        }
+        NeoForge.EVENT_BUS.addListener<LivingDamageEvent.Post> { event ->
+            ServerParry.onDamageDealt(event.entity, event.source, event.inflictedDamage)
+        }
+        NeoForge.EVENT_BUS.addListener<PlayerTickEvent.Post> { event ->
+            (event.entity as? ServerPlayer)?.let(ServerParry::tick)
         }
         bus.addListener<RegisterPayloadHandlersEvent> { event ->
             event.registrar("1").playToServer(ParryRequest.TYPE, ParryRequest.CODEC) { _, context ->

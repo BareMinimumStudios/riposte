@@ -3,11 +3,16 @@ package nel.riposte
 import eu.pb4.trinkets.api.TrinketsApi
 import nel.riposte.combat.ParryTiming
 import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.resources.Identifier
 import net.minecraft.server.level.ServerPlayer
+import net.minecraft.sounds.SoundEvents
 import net.minecraft.tags.DamageTypeTags
 import net.minecraft.world.damagesource.DamageSource
 import net.minecraft.world.damagesource.DamageTypes
 import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.ai.attributes.AttributeModifier
+import net.minecraft.world.entity.ai.attributes.Attributes
+import net.minecraft.world.phys.Vec3
 import java.util.UUID
 import java.util.WeakHashMap
 
@@ -16,9 +21,13 @@ internal object ServerParry {
         val timing = ParryTiming()
         var guardedAttacker: UUID? = null
         var guardedTick = -1L
+        var counterTarget: UUID? = null
+        var counterUntil = 0L
+        var attackSpeedUntil = 0L
     }
 
     private val states = WeakHashMap<ServerPlayer, State>()
+    private val shulkerSpeedId = Identifier.fromNamespaceAndPath("riposte", "shulker_attack_speed")
 
     fun begin(player: ServerPlayer): Boolean {
         val config = RiposteSettings.main
@@ -27,6 +36,7 @@ internal object ServerParry {
         val now = now()
         if (!state.timing.canBegin(now, cooldown(player))) return false
         state.timing.begin(now)
+        state.counterTarget = null
         return true
     }
 
@@ -68,6 +78,15 @@ internal object ServerParry {
             state.guardedAttacker = attacker.uuid
             state.guardedTick = tick
         }
+        if (attacker != null && !projectile && attacker === source.directEntity) {
+            val strength = config.parryKnockback *
+                if (ironGuard) config.accessories.ironGuard.knockbackMultiplier else 1.0
+            knockBack(attacker, player, strength, player.damageSources().playerAttack(player), 0f)
+            if (config.kickCombo) {
+                state.counterTarget = attacker.uuid
+                state.counterUntil = now + config.kickComboWindowMs
+            }
+        }
         player.clearFire()
         if (!falling) {
             player.invulnerableTime = when {
@@ -85,6 +104,49 @@ internal object ServerParry {
             state.timing.refundCooldown((cooldown * config.accessories.honorableCape.cooldownCharge).toLong())
         }
         return true
+    }
+
+    fun onDamageDealt(target: LivingEntity, source: DamageSource, amount: Float) {
+        val config = RiposteSettings.main
+        if (!config.kickCombo || amount <= 0f) return
+        val player = source.entity as? ServerPlayer ?: return
+        if (source.directEntity !== player) return
+        val state = states[player] ?: return
+        if (state.counterTarget != target.uuid || now() > state.counterUntil) return
+
+        state.counterTarget = null
+        if (equipped(player, Accessory.SHULKER_HEAD_PLATE)) {
+            val settings = config.accessories.shulkerHeadPlate
+            state.attackSpeedUntil = player.level().gameTime + settings.attackSpeedDurationTicks
+            player.getAttribute(Attributes.ATTACK_SPEED)?.addOrUpdateTransientModifier(
+                AttributeModifier(shulkerSpeedId, settings.attackSpeedBoost, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
+            )
+        }
+        knockBack(target, player, config.parryKnockback * config.kickComboKnockbackMultiplier, source, amount)
+        player.playSound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1f, 1f)
+    }
+
+    fun tick(player: ServerPlayer) {
+        val state = states[player] ?: return
+        if (state.attackSpeedUntil != 0L && player.level().gameTime >= state.attackSpeedUntil) {
+            state.attackSpeedUntil = 0
+            player.getAttribute(Attributes.ATTACK_SPEED)?.removeModifier(shulkerSpeedId)
+        }
+    }
+
+    private fun knockBack(target: LivingEntity, player: ServerPlayer, strength: Double, source: DamageSource, amount: Float) {
+        if (strength <= 0.0) return
+        val x = player.x - target.x
+        val z = player.z - target.z
+        if (!RiposteSettings.main.enforceKnockback) {
+            target.knockback(strength, x, z, source, amount)
+            return
+        }
+        val direction = Vec3(x, 0.0, z).normalize().scale(strength)
+        val current = target.deltaMovement
+        val vertical = if (target.onGround()) minOf(0.4, current.y / 2.0 + strength) else current.y
+        target.setDeltaMovement(current.x / 2.0 - direction.x, vertical, current.z / 2.0 - direction.z)
+        target.needsSync = true
     }
 
     private fun cooldown(player: ServerPlayer): Long {

@@ -11,6 +11,7 @@ import net.fabricmc.api.ModInitializer
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.core.Registry
@@ -21,6 +22,17 @@ class RiposteFabric : ModInitializer {
         RiposteSettings.registerCommon()
         ServerLivingEntityEvents.ALLOW_DAMAGE.register { entity, source, _ ->
             entity !is ServerPlayer || !ServerParry.preventsDamage(entity, source)
+        }
+        ServerLivingEntityEvents.AFTER_DAMAGE.register { entity, source, _, amount, _ ->
+            ServerParry.onDamageDealt(entity, source, amount)
+        }
+        // Fabric's AFTER_DAMAGE event skips lethal damage.
+        ServerLivingEntityEvents.ALLOW_DEATH.register { entity, source, amount ->
+            ServerParry.onDamageDealt(entity, source, amount)
+            true
+        }
+        ServerTickEvents.END_SERVER_TICK.register { server ->
+            server.playerList.players.forEach(ServerParry::tick)
         }
         PayloadTypeRegistry.serverboundPlay().register(ParryRequest.TYPE, ParryRequest.CODEC)
         ServerPlayNetworking.registerGlobalReceiver(ParryRequest.TYPE) { _, context ->
