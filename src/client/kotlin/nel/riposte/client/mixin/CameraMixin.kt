@@ -1,8 +1,5 @@
 package nel.riposte.client.mixin
 
-import dev.kosmx.playerAnim.api.TransformType
-import dev.kosmx.playerAnim.core.util.Vec3f
-import dev.kosmx.playerAnim.api.layered.KeyframeAnimationPlayer
 import nel.riposte.FinisherData
 import nel.riposte.ParryCameraMotion
 import nel.riposte.ParryData
@@ -39,15 +36,15 @@ abstract class CameraMixin {
         val camera = this as Any as Camera
         val config = RiposteClient.CLIENT_CONFIG
         val finisher = player as FinisherData
-        val playback = RiposteClient.getAnimationContainer(player)?.animation as? KeyframeAnimationPlayer
+        val playback = RiposteClient.getAnimationContainer(player)
         val track = finisher.finisherCameraTrack
         if (track != null && playback?.isActive == true) {
             val head = if (!thirdPerson && track.trackHead) {
-                playback.get3DTransform("head", TransformType.ROTATION, tickDelta, Vec3f(0f, 0f, 0f))
+                playback.getBone("head")
             } else null
-            val offset = track.sample(playback.currentTick + tickDelta, !thirdPerson, config,
-                Math.toDegrees(head?.x?.toDouble() ?: 0.0).toFloat(),
-                Math.toDegrees(head?.y?.toDouble() ?: 0.0).toFloat())
+            val offset = track.sample(playback.animationTicks - (playback.animationData?.partialTick ?: 0f) + tickDelta, !thirdPerson, config,
+                Math.toDegrees(head?.rotX?.toDouble() ?: 0.0).toFloat(),
+                Math.toDegrees(head?.rotY?.toDouble() ?: 0.0).toFloat())
             moveBy(offset.z, offset.y, offset.x)
             setRotation(camera.yaw + offset.yaw, camera.pitch + offset.pitch)
             return

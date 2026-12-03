@@ -66,4 +66,4 @@ jobs:
             fabric-language-kotlin(required){modrinth:fabric-language-kotlin}{curseforge:fabric-language-kotlin}
             fzzy_config(required){modrinth:fzzy-config}{curseforge:fzzy-config}
             trinkets(required){modrinth:trinkets}{curseforge:trinkets}
-            player-animator(required){modrinth:playeranimator}{curseforge:playeranimator}
+            player-animation-library(required){modrinth:player-animation-library}{curseforge:player-animation-library}

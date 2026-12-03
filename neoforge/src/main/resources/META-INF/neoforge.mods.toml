@@ -39,11 +39,14 @@ ordering="AFTER"
 side="BOTH"
 
 [[dependencies.riposte]]
-modId="playeranimator"
+modId="player_animation_library"
 type="required"
-versionRange="[2.0.4,)"
+versionRange="[1.1.6,)"
 ordering="AFTER"
 side="CLIENT"
 
 [[mixins]]
 config="riposte.neoforge.mixins.json"
+
+[[mixins]]
+config="riposte.pal.mixins.json"

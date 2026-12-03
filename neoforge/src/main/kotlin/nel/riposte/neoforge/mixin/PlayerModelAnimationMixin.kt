@@ -24,7 +24,7 @@ abstract class PlayerModelAnimationMixin {
     ) {
         val player = entity as? AbstractClientPlayer ?: return
         val playback = NeoForgeParryClient.activeAnimation(player) ?: return
-        if (playback.data.name == "parry_fall_damage") return
+        if (playback.currentAnimation?.animation()?.data()?.name() == "parry_fall_damage") return
         val model = this as Any as PlayerModel<*>
         val pitch = Math.toRadians(headPitch.toDouble()).toFloat()
         model.rightArm.xRot += pitch

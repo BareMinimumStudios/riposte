@@ -19,11 +19,9 @@ object EMFCompat {
                     if (mode === RiposteClientConfig.AnimationMaskingMode.OFF) return@Function false
 
                     if (entityObj is AbstractClientPlayerEntity) {
-                        val anim =
-                            dev.kosmx.playerAnim.minecraftApi.PlayerAnimationAccess.getPlayerAssociatedData(entityObj)
-                                .get(net.minecraft.util.Identifier.of(Riposte.MOD_ID, "animation"))
+                        val anim = RiposteClient.getAnimationContainer(entityObj)
 
-                        if (anim != null && anim.isActive()) {
+                        if (anim != null && anim.isActive) {
                             if (mode === RiposteClientConfig.AnimationMaskingMode.FULL) {
                                 return@Function true
                             }

@@ -10,8 +10,7 @@
 		"PlayerEntityModelMixin",
 		"HeldItemRendererMixin",
 		"PlayerEntityRendererMixin",
-		"MouseMixin",
-		"ArmorFeatureRendererMixin"
+		"MouseMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

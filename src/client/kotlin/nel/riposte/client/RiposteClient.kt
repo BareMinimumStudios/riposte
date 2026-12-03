@@ -1,19 +1,18 @@
 package nel.riposte.client
 
+import com.zigythebird.playeranim.animation.PlayerAnimResources
+import com.zigythebird.playeranim.animation.PlayerAnimationController
+import com.zigythebird.playeranim.api.PlayerAnimationAccess
+import com.zigythebird.playeranim.api.PlayerAnimationFactory
+import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonConfiguration
+import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode
+import com.zigythebird.playeranimcore.enums.PlayState
+import nel.riposte.RipostePalPlayback
 import com.mojang.blaze3d.systems.RenderSystem
 import dev.emi.trinkets.api.client.TrinketRenderer
 import dev.emi.trinkets.api.client.TrinketRendererRegistry
-import dev.kosmx.playerAnim.api.firstPerson.FirstPersonConfiguration
-import dev.kosmx.playerAnim.api.firstPerson.FirstPersonMode
-import dev.kosmx.playerAnim.api.layered.IAnimation
-import dev.kosmx.playerAnim.api.layered.KeyframeAnimationPlayer
-import dev.kosmx.playerAnim.api.layered.ModifierLayer
-import dev.kosmx.playerAnim.core.data.KeyframeAnimation
-import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationAccess
-import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationRegistry
 import java.util.Locale
 import java.util.Random
-import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import me.fzzyhmstrs.fzzy_config.api.ConfigApiJava
 import me.fzzyhmstrs.fzzy_config.api.RegisterType
@@ -84,10 +83,8 @@ class RiposteClient : ClientModInitializer {
         parryKey = bindKey("parry", GLFW.GLFW_KEY_R)
         finisherKey = bindKey("finisher", GLFW.GLFW_KEY_H)
 
-        PlayerAnimationAccess.REGISTER_ANIMATION_EVENT.register { player, stack ->
-            val layer = ModifierLayer<IAnimation>()
-            stack.addAnimLayer(1000, layer)
-            animationContainers[player.uuid] = layer
+        PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(id("animation"), 1000) { player ->
+            PlayerAnimationController(player) { _, _, _ -> PlayState.STOP }
         }
 
         val emptyRenderer = TrinketRenderer { _, _, _, _, _, _, _, _, _, _, _, _, _ -> }
@@ -262,7 +259,7 @@ class RiposteClient : ClientModInitializer {
                 (currentParryAnimation == "parry_fist_ready" || currentParryAnimation == "parry_weapon_ready") &&
                 (client.options.attackKey.isPressed || client.options.useKey.isPressed)
             ) {
-                getAnimationContainer(player)?.setAnimation(null)
+                getAnimationContainer(player)?.stop()
                 currentParryAnimation = ""
             }
         }
@@ -459,20 +456,13 @@ class RiposteClient : ClientModInitializer {
         private val weaponParries = listOf("parry_weapon", "parry_weapon1", "parry_weapon2", "parry_weapon3")
         private val fistParries = listOf("parry_fist", "parry_fist1", "parry_fist2")
         private val keyTextures = ConcurrentHashMap<String, KeyTextureInfo>()
-        private val animationContainers = ConcurrentHashMap<UUID, ModifierLayer<IAnimation>>()
         private val unsupportedKeyCharacters = Regex("[^a-z0-9_]")
 
         private fun id(path: String) = Identifier.of(Riposte.MOD_ID, path)
 
         @JvmStatic
-        fun getAnimationContainer(player: AbstractClientPlayerEntity?): ModifierLayer<IAnimation>? {
-            if (player == null) return null
-            return animationContainers.computeIfAbsent(player.uuid) {
-                ModifierLayer<IAnimation>().also { layer ->
-                    PlayerAnimationAccess.getPlayerAnimLayer(player)?.addAnimLayer(1000, layer)
-                }
-            }
-        }
+        fun getAnimationContainer(player: AbstractClientPlayerEntity?): PlayerAnimationController? =
+            player?.let { PlayerAnimationAccess.getPlayerAnimationLayer(it, id("animation")) as? PlayerAnimationController }
 
         @JvmStatic
         fun isAnimationActive(player: AbstractClientPlayerEntity?): Boolean {
@@ -507,20 +497,19 @@ class RiposteClient : ClientModInitializer {
         private fun playFirstPersonAnimation(player: AbstractClientPlayerEntity, requestedName: String) {
             var name = requestedName
             currentParryAnimation = name
-            var animation = PlayerAnimationRegistry.getAnimation(id(name))
+            var animation = PlayerAnimResources.getAnimation(id(name))
             if (animation == null && name.lastOrNull() in '1'..'3') {
                 name = name.dropLast(1)
-                animation = PlayerAnimationRegistry.getAnimation(id(name))
+                animation = PlayerAnimResources.getAnimation(id(name))
             }
-            if (animation !is KeyframeAnimation) return
-            val layer = getAnimationContainer(player) ?: return
-            val playback = KeyframeAnimationPlayer(animation)
+            if (animation == null) return
+            val playback = getAnimationContainer(player) ?: return
             val showLeft = "kick_hit" in name || "weapon" in name || "fall_damage" in name ||
                 "finisher" in name || "execute" in name || "fist" in name
             renderLeftArm = showLeft
 
             if (CLIENT_CONFIG.firstPersonAnimations) {
-                playback.setFirstPersonMode(FirstPersonMode.THIRD_PERSON_MODEL)
+                playback.setFirstPersonModeHandler(RipostePalPlayback::firstPersonMode)
                 playback.setFirstPersonConfiguration(if (FPMCompat.isFpmEnabled) {
                     FirstPersonConfiguration(false, false, false, false)
                 } else FirstPersonConfiguration(true, showLeft, true, showLeft))
@@ -528,7 +517,7 @@ class RiposteClient : ClientModInitializer {
                 playback.setFirstPersonMode(FirstPersonMode.NONE)
                 playback.setFirstPersonConfiguration(FirstPersonConfiguration(false, false, false, false))
             }
-            layer.setAnimation(playback)
+            RipostePalPlayback.play(playback, animation)
         }
     }
 

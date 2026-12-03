@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "nel.riposte.animation.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "PalLegacyRotationMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

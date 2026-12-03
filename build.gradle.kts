@@ -18,6 +18,12 @@ repositories {
         filter { includeGroup("maven.modrinth") }
     }
     mavenCentral()
+    maven("https://repo.redlance.org/public") {
+        content {
+            includeGroup("com.zigythebird.playeranim")
+            includeGroup("com.zigythebird")
+        }
+    }
     maven("https://maven.fzzyhmstrs.me/")
     maven("https://maven.fabricmc.net/")
     maven("https://maven.terraformersmc.com/releases/")
@@ -43,7 +49,7 @@ dependencies {
     modImplementation("me.fzzyhmstrs:fzzy_config:" + versionProperty("fzzy_config_version"))
     modImplementation("dev.emi:trinkets:" + versionProperty("trinkets_version"))
     modImplementation("com.terraformersmc:modmenu:" + versionProperty("modmenu_version"))
-    modImplementation("maven.modrinth:playeranimator:" + versionProperty("player_animator_version"))
+    modImplementation("com.zigythebird.playeranim:PlayerAnimationLibFabric:1.1.6+mc.1.21.1")
 
     modCompileOnly("maven.modrinth:first-person-model:" + versionProperty("first_person_model_version"))
     modLocalRuntime("maven.modrinth:entitytexturefeatures:" + versionProperty("etf_version"))

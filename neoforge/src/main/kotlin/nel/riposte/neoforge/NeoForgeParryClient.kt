@@ -1,16 +1,15 @@
 package nel.riposte.neoforge
 
+import com.zigythebird.playeranim.animation.PlayerAnimResources
+import com.zigythebird.playeranim.animation.PlayerAnimationController
+import com.zigythebird.playeranim.api.PlayerAnimationAccess
+import com.zigythebird.playeranim.api.PlayerAnimationFactory
+import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonConfiguration
+import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode
+import com.zigythebird.playeranimcore.enums.PlayState
+import nel.riposte.RipostePalPlayback
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent
 import com.mojang.blaze3d.platform.InputConstants
-import dev.kosmx.playerAnim.api.TransformType
-import dev.kosmx.playerAnim.core.util.Vec3f
-import dev.kosmx.playerAnim.api.firstPerson.FirstPersonConfiguration
-import dev.kosmx.playerAnim.api.firstPerson.FirstPersonMode
-import dev.kosmx.playerAnim.api.layered.IAnimation
-import dev.kosmx.playerAnim.api.layered.KeyframeAnimationPlayer
-import dev.kosmx.playerAnim.api.layered.ModifierLayer
-import dev.kosmx.playerAnim.core.data.KeyframeAnimation
-import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationAccess
-import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationRegistry
 import me.fzzyhmstrs.fzzy_config.api.ConfigApiJava
 import me.fzzyhmstrs.fzzy_config.api.RegisterType
 import nel.riposte.FinisherCameraTrack
@@ -95,10 +94,12 @@ internal object NeoForgeParryClient {
                 if (connection.hasChannel(ParryRequest.TYPE)) PacketDistributor.sendToServer(ParryRequest)
             }
         }
-        PlayerAnimationAccess.REGISTER_ANIMATION_EVENT.register { player, stack ->
-            val layer = ModifierLayer<IAnimation>()
-            stack.addAnimLayer(1000, layer)
-            PlayerAnimationAccess.getPlayerAssociatedData(player).set(layerId, layer)
+        bus.addListener<FMLClientSetupEvent> { event ->
+            event.enqueueWork {
+                PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(layerId, 1000) { player ->
+                    PlayerAnimationController(player) { _, _, _ -> PlayState.STOP }
+                }
+            }
         }
     }
 
@@ -106,11 +107,11 @@ internal object NeoForgeParryClient {
         val track = finisherCameraTrack ?: return null
         val playback = activeAnimation(player) ?: return null
         val head = if (firstPerson && track.trackHead) {
-            playback.get3DTransform("head", TransformType.ROTATION, partialTick, Vec3f(0f, 0f, 0f))
+            playback.getBone("head")
         } else null
-        return track.sample(playback.currentTick + partialTick, firstPerson, config,
-            Math.toDegrees(head?.x?.toDouble() ?: 0.0).toFloat(),
-            Math.toDegrees(head?.y?.toDouble() ?: 0.0).toFloat())
+        return track.sample(playback.animationTicks - (playback.animationData?.partialTick ?: 0f) + partialTick, firstPerson, config,
+            Math.toDegrees(head?.rotX?.toDouble() ?: 0.0).toFloat(),
+            Math.toDegrees(head?.rotY?.toDouble() ?: 0.0).toFloat())
     }
 
     fun cameraOffset(player: AbstractClientPlayer, partialTick: Float, firstPerson: Boolean): FinisherCameraOffset? {
@@ -129,15 +130,14 @@ internal object NeoForgeParryClient {
         return activeAnimation(player) != null
     }
 
-    fun activeAnimation(player: AbstractClientPlayer): KeyframeAnimationPlayer? {
-        val layer = PlayerAnimationAccess.getPlayerAssociatedData(player).get(layerId) as? ModifierLayer<*>
-        return (layer?.animation as? KeyframeAnimationPlayer)?.takeIf { it.isActive }
-    }
+    private fun controller(player: AbstractClientPlayer): PlayerAnimationController? =
+        PlayerAnimationAccess.getPlayerAnimationLayer(player, layerId) as? PlayerAnimationController
 
-    fun firstPersonAnimation(player: AbstractClientPlayer): IAnimation? {
-        if (!config.firstPersonAnimations) return null
-        return PlayerAnimationAccess.getPlayerAssociatedData(player).get(layerId)?.takeIf { it.isActive }
-    }
+    fun activeAnimation(player: AbstractClientPlayer): PlayerAnimationController? =
+        controller(player)?.takeIf { it.isActive }
+
+    fun firstPersonAnimation(player: AbstractClientPlayer): PlayerAnimationController? =
+        if (config.firstPersonAnimations) activeAnimation(player) else null
 
     fun setPrompt(packet: FinisherPrompt) {
         promptId = packet.entityId
@@ -235,16 +235,14 @@ internal object NeoForgeParryClient {
             }
         }
         val id = ResourceLocation.tryBuild("riposte", packet.key) ?: return
-        val animation = PlayerAnimationRegistry.getAnimation(id) as? KeyframeAnimation ?: return
-        @Suppress("UNCHECKED_CAST")
-        val layer = PlayerAnimationAccess.getPlayerAssociatedData(player).get(layerId) as? ModifierLayer<IAnimation> ?: return
+        val animation = PlayerAnimResources.getAnimation(id) ?: return
+        val playback = controller(player) ?: return
         packet.cameraTrack?.let { finisherEndTicks[player] = player.tickCount + it.duration }
         if (player === client.player) finisherCameraTrack = packet.cameraTrack
-        val playback = KeyframeAnimationPlayer(animation)
         if (player === client.player && config.firstPersonAnimations) {
-            playback.setFirstPersonMode(FirstPersonMode.THIRD_PERSON_MODEL)
+            playback.setFirstPersonModeHandler(RipostePalPlayback::firstPersonMode)
             playback.setFirstPersonConfiguration(FirstPersonConfiguration(true, true, true, true))
         }
-        layer.setAnimation(playback)
+        RipostePalPlayback.play(playback, animation)
     }
 }
