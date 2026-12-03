@@ -395,7 +395,7 @@ class Riposte : ModInitializer {
                 tooltip.add(
                     Text.translatable(
                         "tooltip.riposte.modifier.speed_on_fall_parry",
-                        (CONFIG.accessories.leatherSocks.speedMultiplier * 100) as kotlin.Int,
+                        (CONFIG.accessories.leatherSocks.speedMultiplier * 100).toInt(),
                         CONFIG.accessories.leatherSocks.speedDurationTicks / 20.0f
                     ).formatted(Formatting.BLUE)
                 )
@@ -553,13 +553,13 @@ class Riposte : ModInitializer {
                 tooltip.add(
                     Text.translatable(
                         "tooltip.riposte.modifier.recharge_rate_percent",
-                        ((CONFIG.accessories.neuralLink.rechargeMultiplier - 1.0) * 100) as kotlin.Int
+                        ((CONFIG.accessories.neuralLink.rechargeMultiplier - 1.0) * 100).toInt()
                     ).formatted(Formatting.BLUE)
                 )
                 tooltip.add(
                     Text.translatable(
                         "tooltip.riposte.modifier.auto_fall_parry",
-                        (CONFIG.accessories.neuralLink.autoParryChance * 100) as kotlin.Int
+                        (CONFIG.accessories.neuralLink.autoParryChance * 100).toInt()
                     ).formatted(Formatting.BLUE)
                 )
             }
@@ -589,7 +589,7 @@ class Riposte : ModInitializer {
                 tooltip.add(
                     Text.translatable(
                         "tooltip.riposte.modifier.attack_speed_on_kick_combo",
-                        (CONFIG.accessories.shulkerHeadPlate.attackSpeedBoost * 100) as kotlin.Int,
+                        (CONFIG.accessories.shulkerHeadPlate.attackSpeedBoost * 100).toInt(),
                         CONFIG.accessories.shulkerHeadPlate.attackSpeedDurationTicks / 20.0f
                     ).formatted(Formatting.BLUE)
                 )
