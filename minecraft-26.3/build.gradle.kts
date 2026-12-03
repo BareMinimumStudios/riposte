@@ -21,7 +21,12 @@ repositories {
     }
 }
 
-kotlin.jvmToolchain(25)
+kotlin {
+    jvmToolchain(25)
+    sourceSets.named("main") {
+        kotlin.srcDir(rootProject.file("src/main/kotlin/nel/riposte/config"))
+    }
+}
 
 cloche {
     minecraftVersion = "26.3"
@@ -43,6 +48,7 @@ cloche {
                     endExclusive = true
                 }
             }
+            dependency { modId = "fzzy_config"; version("0.7.7") }
             dependency {
                 modId = "trinkets_updated"
                 version("4.2.1")
@@ -60,10 +66,12 @@ cloche {
         loaderVersion = "0.19.5"
         dependencies {
             fabricApi("0.168.0")
+            implementation("maven.modrinth:fzzy-config:YkOumqzV")
             runtimeOnly("maven.modrinth:fabric-language-kotlin:SKW1BTL3")
         }
         metadata {
             entrypoint("main") { value = "nel.riposte.fabric.RiposteFabric" }
+            entrypoint("client") { value = "nel.riposte.fabric.RiposteFabricClient" }
             dependencies {
                 dependency { modId = "fabric-api" }
                 dependency { modId = "fabric-language-kotlin" }
@@ -75,11 +83,12 @@ cloche {
     neoforge {
         loaderVersion = "26.3.0.119"
         dependencies {
+            implementation("maven.modrinth:fzzy-config:FS7j9uST")
             runtimeOnly("maven.modrinth:kotlin-lang-forge:JKJgsTXD")
         }
         metadata {
+            modLoader = "klf"
             dependencies {
-                dependency { modId = "klf" }
                 dependency { modId = "neoforge"; version("26.3.0.119") }
             }
         }
