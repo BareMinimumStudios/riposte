@@ -186,6 +186,7 @@ internal object ServerFinishers {
                     player.foodData.eat(food.toInt(), 0f)
                 }
             }
+            "flash" -> ServerParry.animate(player, "finisher_flash")
             "entity_pitch" -> target.xRot = event.amount
             "sound" -> {
                 val sound = event.values?.randomOrNull() ?: event.value ?: return

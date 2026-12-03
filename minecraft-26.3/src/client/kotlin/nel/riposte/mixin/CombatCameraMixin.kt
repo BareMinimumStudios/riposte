@@ -8,12 +8,22 @@ import org.spongepowered.asm.mixin.Shadow
 import org.spongepowered.asm.mixin.injection.At
 import org.spongepowered.asm.mixin.injection.Inject
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable
 
 @Mixin(Camera::class)
 abstract class CombatCameraMixin {
     @Shadow protected abstract fun move(forward: Float, up: Float, right: Float)
 
     @Shadow protected abstract fun setRotation(yaw: Float, pitch: Float)
+
+    @Inject(method = ["calculateFov"], at = [At("RETURN")], cancellable = true)
+    private fun riposteParryFov(partialTick: Float, callback: CallbackInfoReturnable<Float>) {
+        val player = Minecraft.getInstance().player ?: return
+        val camera = this as Any as Camera
+        if (camera.entity() !== player) return
+        val offset = CombatAnimationPlayer.fovOffset() ?: return
+        callback.returnValue = callback.returnValue + offset
+    }
 
     @Inject(method = ["alignWithEntity"], at = [At("HEAD")])
     private fun riposteAimCamera(partialTick: Float, callback: CallbackInfo) {

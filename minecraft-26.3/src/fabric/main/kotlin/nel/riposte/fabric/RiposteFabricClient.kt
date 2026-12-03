@@ -36,6 +36,7 @@ class RiposteFabricClient : ClientModInitializer {
         val parry = KeyMappingHelper.registerKeyMapping(KeyMapping("key.riposte.parry", InputConstants.KEY_R, category))
         val finisher = KeyMappingHelper.registerKeyMapping(KeyMapping("key.riposte.finisher", InputConstants.KEY_H, category))
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("riposte", "combat_hud")) { graphics, tick ->
+            CombatAnimationPlayer.renderFlash(graphics)
             ParryCooldownOverlay.render(graphics)
             FinisherPromptOverlay.render(graphics, tick.getGameTimeDeltaPartialTick(true), finisher)
         }

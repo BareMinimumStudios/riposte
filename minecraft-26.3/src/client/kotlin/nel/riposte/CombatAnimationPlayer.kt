@@ -8,12 +8,14 @@ import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonConfiguration
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode
 import com.zigythebird.playeranimcore.enums.PlayState
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.resources.Identifier
 
 internal object CombatAnimationPlayer {
     private val look = FinisherLook()
     private var track: FinisherCameraTrack? = null
+    private var flashAt: Long? = null
     private var parryAt: Long? = null
     private var fallParry = false
 
@@ -28,6 +30,10 @@ internal object CombatAnimationPlayer {
     fun play(packet: CombatAnimation) {
         val client = Minecraft.getInstance()
         val player = client.level?.getEntity(packet.entityId) as? AbstractClientPlayer ?: return
+        if (packet.clip == "finisher_flash") {
+            if (player === client.player) flashAt = now()
+            return
+        }
         if (packet.clip == "lethal_outline") {
             if (player === client.player) LethalParryOutline.start()
             return
@@ -51,6 +57,10 @@ internal object CombatAnimationPlayer {
             if (packet.clip == ParryAnimations.FALL || packet.clip in ParryAnimations.ground) {
                 parryAt = now()
                 fallParry = packet.clip == ParryAnimations.FALL
+                if (!fallParry) flashAt = parryAt
+            }
+            if (packet.clip == "weapon_kick_hit" || packet.clip == "kick_hit") {
+                flashAt = now()
             }
             controller.setFirstPersonModeHandler {
                 if (RiposteSettings.client.firstPersonAnimations) RipostePalPlayback.firstPersonMode(it) else FirstPersonMode.NONE
@@ -67,7 +77,19 @@ internal object CombatAnimationPlayer {
         look.clear()
         track = null
         parryAt = null
+        flashAt = null
     }
+
+    fun renderFlash(graphics: GuiGraphicsExtractor) {
+        val start = flashAt ?: return
+        val client = Minecraft.getInstance()
+        if (client.player == null || client.gui.hud.isHidden) return
+        val color = CombatFlash.color(now() - start, RiposteSettings.client) ?: return
+        graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), color)
+    }
+
+    fun fovOffset(): Float? =
+        parryAt?.let { ParryCameraMotion.fovOffset(now() - it, RiposteSettings.client)?.toFloat() }
 
     fun updateLook(player: AbstractClientPlayer, partialTick: Float) {
         val config = RiposteSettings.client.addons.finishers

@@ -41,6 +41,7 @@ internal object RiposteNeoForgeClient {
         val parry = KeyMapping("key.riposte.parry", InputConstants.KEY_R, category)
         val finisher = KeyMapping("key.riposte.finisher", InputConstants.KEY_H, category)
         NeoForge.EVENT_BUS.addListener<RenderGuiEvent.Post> { event ->
+            CombatAnimationPlayer.renderFlash(event.guiGraphics)
             ParryCooldownOverlay.render(event.guiGraphics)
             FinisherPromptOverlay.render(event.guiGraphics, event.partialTick.getGameTimeDeltaPartialTick(true), finisher)
         }
