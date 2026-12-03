@@ -550,7 +550,7 @@ public class RiposteClient implements ClientModInitializer {
 				RenderSystem.disableBlend();
 			}
 
-			long timeSinceParry = System.currentTimeMillis() - data.getParryTimestamp();
+			long timeSinceParry = data.parryCooldownElapsedMs(System.currentTimeMillis());
 			int currentCooldown = data.getCalculatedCooldown(Riposte.CONFIG.parryCooldownMs);
 
 			var icon = nel.riposte.CooldownHud.INSTANCE.icon(CLIENT_CONFIG, screenWidth, screenHeight, timeSinceParry, currentCooldown);

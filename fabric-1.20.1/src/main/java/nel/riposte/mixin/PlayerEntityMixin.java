@@ -80,7 +80,15 @@ public class PlayerEntityMixin implements ParryData, FinisherData {
     @Unique private Set<Integer> riposte$deflectedProjectiles = new HashSet<>();
 
     @Override public long getParryTimestamp() { return this.parryTimestamp; }
-    @Override public void setParryTimestamp(long timestamp) { this.parryTimestamp = timestamp; }
+    @Unique private long riposte$parryCooldownCreditMs;
+
+    @Override public void setParryTimestamp(long timestamp) {
+        this.parryTimestamp = timestamp;
+        this.riposte$parryCooldownCreditMs = 0;
+    }
+
+    @Override public long getParryCooldownCreditMs() { return this.riposte$parryCooldownCreditMs; }
+    @Override public void setParryCooldownCreditMs(long value) { this.riposte$parryCooldownCreditMs = value; }
     @Override public long getSuccessfulParryTimestamp() { return this.successfulParryTimestamp; }
     @Override public void setSuccessfulParryTimestamp(long timestamp) { this.successfulParryTimestamp = timestamp; }
     @Override public long getSuccessfulComboTimestamp() { return this.successfulComboTimestamp; }
