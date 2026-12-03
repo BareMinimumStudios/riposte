@@ -35,6 +35,7 @@ internal object ServerParry {
     var sendCooldown: (ServerPlayer, ParryCooldown) -> Unit = { _, _ -> }
 
     private val states = WeakHashMap<ServerPlayer, State>()
+    private val hitstopTicks = WeakHashMap<LivingEntity, Int>()
     private val fallSpeedId = Identifier.fromNamespaceAndPath("riposte", "leather_fall_speed")
     private val shulkerSpeedId = Identifier.fromNamespaceAndPath("riposte", "shulker_attack_speed")
 
@@ -105,6 +106,11 @@ internal object ServerParry {
             val strength = config.parryKnockback *
                 if (ironGuard) config.accessories.ironGuard.knockbackMultiplier else 1.0
             knockBack(attacker, player, strength, player.damageSources().playerAttack(player), 0f)
+            if (config.hitstop) {
+                val ticks = (config.hitstopMs / 50).coerceAtLeast(1)
+                hitstopTicks[player] = ticks
+                hitstopTicks[attacker] = ticks
+            }
             ServerFinishers.credit(player, attacker, kick = false)
             if (config.kickCombo) {
                 state.counterTarget = attacker.uuid
@@ -179,6 +185,13 @@ internal object ServerParry {
         knockBack(target, player, config.parryKnockback * config.kickComboKnockbackMultiplier, source, amount)
         animate(player, if (hasRiposteWeapon(player)) "weapon_kick_hit" else "kick_hit")
         player.playSound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1f, 1f)
+    }
+
+    fun consumeHitstop(entity: LivingEntity): Boolean {
+        val ticks = hitstopTicks[entity] ?: return false
+        if (!RiposteSettings.main.hitstop || ticks <= 1) hitstopTicks.remove(entity)
+        else hitstopTicks[entity] = ticks - 1
+        return RiposteSettings.main.hitstop
     }
 
     fun tick(player: ServerPlayer) {
