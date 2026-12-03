@@ -8,6 +8,9 @@ Release notes follow [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.
 
 - Added NeoForge support with Curios equipment and shared Fzzy Config settings.
 - Added a cooldown HUD on NeoForge and a visibility toggle on both loaders.
+- Backported the rewrite to Minecraft 1.20.1 Fabric.
+- Added Minecraft 26.3 builds for Fabric and NeoForge with Trinkets Updated.
+- Added all five build targets to the publish workflow.
 
 ### Changed
 

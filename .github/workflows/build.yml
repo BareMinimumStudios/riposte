@@ -20,6 +20,7 @@ jobs:
           java-version: |
             17
             21
+            25
           distribution: 'temurin'
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
@@ -33,4 +34,6 @@ jobs:
             build/libs/*-fabric.jar
             neoforge/build/libs/*-neoforge.jar
             fabric-1.20.1/build/libs/*-fabric.jar
+            minecraft-26.3/build/libs/*-fabric.jar
+            minecraft-26.3/build/libs/*-neoforge.jar
           if-no-files-found: error

@@ -13,7 +13,7 @@
 <a href="https://github.com/BareMinimumStudios/riposte/stargazers"><img src="https://img.shields.io/github/stars/BareMinimumStudios/riposte?style=for-the-badge&amp;labelColor=242424&amp;color=545454" alt="GitHub stars" height="28"></a>
 </p>
 
-<p align="center"><strong>Minecraft 1.21.1 · Fabric + NeoForge · Client &amp; Server</strong></p>
+<p align="center"><strong>Minecraft 1.20.1, 1.21.1 &amp; 26.3 · Client &amp; Server</strong></p>
 
 Riposte adds active defense to Minecraft combat. Catch a sword swing just before it lands, then kick the attacker back to make room. With the right gear you can send an arrow back the way it came or time a parry as you hit the ground. Optional finishers let you execute weakened enemies after building an opening.
 
@@ -50,13 +50,17 @@ Finishers are off by default. Enable **Finishers** in the server config, then bu
 
 ## Install
 
-Riposte supports Minecraft 1.21.1 and Java 21. Install the Riposte JAR for your loader.
+Install the Riposte JAR that matches your Minecraft version and loader. All builds require [Fzzy Config](https://modrinth.com/mod/fzzy-config). Fabric builds also require [Fabric API](https://modrinth.com/mod/fabric-api) and [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin).
 
-- **Fabric:** [Fabric API](https://modrinth.com/mod/fabric-api), [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin), and [Trinkets](https://modrinth.com/mod/trinkets). [Mod Menu](https://modrinth.com/mod/modmenu) is optional.
-- **NeoForge:** [Kotlin for Forge](https://modrinth.com/mod/kotlin-for-forge) and [Curios](https://modrinth.com/mod/curios).
-- **Both loaders:** [Fzzy Config](https://modrinth.com/mod/fzzy-config) and [Player Animation Library](https://modrinth.com/mod/player-animation-library). On NeoForge dedicated servers, PAL is optional server-side.
+| Minecraft | Loader | Java | Additional dependencies |
+| --- | --- | --- | --- |
+| 1.20.1 | Fabric | 17 | [Trinkets](https://modrinth.com/mod/trinkets), [Player Animator](https://modrinth.com/mod/playeranimator) |
+| 1.21.1 | Fabric | 21 | [Trinkets](https://modrinth.com/mod/trinkets), [Player Animation Library](https://modrinth.com/mod/player-animation-library) |
+| 1.21.1 | NeoForge | 21 | [Kotlin for Forge](https://modrinth.com/mod/kotlin-for-forge), [Curios](https://modrinth.com/mod/curios), [Player Animation Library](https://modrinth.com/mod/player-animation-library) |
+| 26.3 | Fabric | 25 | [Trinkets Updated](https://modrinth.com/mod/trinkets-updated), [Player Animation Library](https://modrinth.com/mod/player-animation-library) |
+| 26.3 | NeoForge | 25 | [KotlinLangForge](https://modrinth.com/mod/kotlin-lang-forge), [Trinkets Updated](https://modrinth.com/mod/trinkets-updated), [Player Animation Library](https://modrinth.com/mod/player-animation-library) |
 
-Use matching Riposte builds on the client and server. [Better Combat](https://modrinth.com/mod/better-combat) is optional. Riposte waits for its weapon swing to finish before accepting parry input.
+Use matching Riposte builds on the client and server. [Mod Menu](https://modrinth.com/mod/modmenu) is optional on Fabric. [Better Combat](https://modrinth.com/mod/better-combat) is optional. The 1.20.1 and 1.21.1 builds wait for its weapon swing to finish before accepting parry input.
 
 ## Make it your own
 

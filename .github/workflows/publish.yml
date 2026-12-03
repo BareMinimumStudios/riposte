@@ -29,6 +29,7 @@ jobs:
           java-version: |
             17
             21
+            25
       - uses: gradle/actions/setup-gradle@v4
       - name: Validate release tag
         id: release
@@ -45,6 +46,7 @@ jobs:
             echo "::error::Select the release tag v$version."
             exit 1
           fi
+          echo "mod_version=$mod_version" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "minecraft_version=$minecraft_version" >> "$GITHUB_OUTPUT"
       - name: Build release
@@ -53,9 +55,13 @@ jobs:
         shell: bash
         env:
           VERSION: ${{ steps.release.outputs.version }}
+          MOD_VERSION: ${{ steps.release.outputs.mod_version }}
         run: |
           test -s "build/libs/riposte-$VERSION-fabric.jar"
           test -s "neoforge/build/libs/riposte-$VERSION-neoforge.jar"
+          test -s "fabric-1.20.1/build/libs/riposte-$MOD_VERSION+1.20.1-fabric.jar"
+          test -s "minecraft-26.3/build/libs/riposte-$MOD_VERSION+26.3-fabric.jar"
+          test -s "minecraft-26.3/build/libs/riposte-$MOD_VERSION+26.3-neoforge.jar"
           awk '/^## / { if (first++) exit; next } first' CHANGELOG.md > build/release-notes.md
           if ! grep -q '^- ' build/release-notes.md; then
             echo "::error::Add notes to the first changelog section."
@@ -76,7 +82,32 @@ jobs:
             echo "::error::Configure CURSEFORGE_TOKEN for CurseForge publishing."
             exit 1
           fi
-      - name: Publish Fabric release
+      - name: Publish Fabric 1.20.1
+        if: inputs.target != 'github'
+        uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075 # v3.3.1
+        with:
+          files: fabric-1.20.1/build/libs/riposte-${{ steps.release.outputs.mod_version }}+1.20.1-fabric.jar
+          name: Riposte ${{ steps.release.outputs.mod_version }}+1.20.1-fabric
+          version: ${{ steps.release.outputs.mod_version }}+1.20.1-fabric
+          version-type: release
+          changelog-file: build/release-notes.md
+          game-versions: '1.20.1'
+          loaders: fabric
+          java: '17'
+          modrinth-id: dMV6OgNj
+          modrinth-token: ${{ (inputs.target == 'modrinth' || inputs.target == 'all') && secrets.MODRINTH_TOKEN || '' }}
+          curseforge-id: '1567104'
+          curseforge-token: ${{ (inputs.target == 'curseforge' || inputs.target == 'all') && secrets.CURSEFORGE_TOKEN || '' }}
+          dependencies: |
+            fabric-api(required){modrinth:P7dR8mSH}{curseforge:306612}
+            fabric-language-kotlin(required){modrinth:fabric-language-kotlin}{curseforge:fabric-language-kotlin}
+            fzzy_config(required){modrinth:fzzy-config}{curseforge:fzzy-config}
+            trinkets(required){modrinth:trinkets}{curseforge:trinkets}
+            modmenu(optional){modrinth:modmenu}{curseforge:modmenu}
+            firstperson(optional){modrinth:first-person-model}{curseforge:first-person-model}
+            player-animator(required){modrinth:playeranimator}{curseforge:658587}
+            bettercombat(optional){modrinth:better-combat}{curseforge:639842}
+      - name: Publish Fabric 1.21.1
         if: inputs.target != 'github'
         uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075 # v3.3.1
         with:
@@ -101,7 +132,7 @@ jobs:
             firstperson(optional){modrinth:first-person-model}{curseforge:first-person-model}
             player-animation-library(required){modrinth:player-animation-library}{curseforge:1283899}
             bettercombat(optional){modrinth:better-combat}{curseforge:639842}
-      - name: Publish NeoForge release
+      - name: Publish NeoForge 1.21.1
         if: inputs.target != 'github'
         uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075 # v3.3.1
         with:
@@ -123,6 +154,54 @@ jobs:
             curios(required){modrinth:curios}{curseforge:curios}
             player-animation-library(required){modrinth:player-animation-library}{curseforge:1283899}
             bettercombat(optional){modrinth:better-combat}{curseforge:639842}
+      - name: Publish Fabric 26.3
+        if: inputs.target != 'github'
+        uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075 # v3.3.1
+        with:
+          files: minecraft-26.3/build/libs/riposte-${{ steps.release.outputs.mod_version }}+26.3-fabric.jar
+          name: Riposte ${{ steps.release.outputs.mod_version }}+26.3-fabric
+          version: ${{ steps.release.outputs.mod_version }}+26.3-fabric
+          version-type: release
+          changelog-file: build/release-notes.md
+          game-versions: '26.3'
+          loaders: fabric
+          java: '25'
+          modrinth-id: dMV6OgNj
+          modrinth-token: ${{ (inputs.target == 'modrinth' || inputs.target == 'all') && secrets.MODRINTH_TOKEN || '' }}
+          curseforge-id: '1567104'
+          curseforge-token: ${{ (inputs.target == 'curseforge' || inputs.target == 'all') && secrets.CURSEFORGE_TOKEN || '' }}
+          dependencies: |
+            fabric-api(required){modrinth:P7dR8mSH}{curseforge:306612}
+            fabric-language-kotlin(required){modrinth:fabric-language-kotlin}{curseforge:fabric-language-kotlin}
+            fzzy_config(required){modrinth:fzzy-config}{curseforge:fzzy-config}
+            trinkets_updated(required){modrinth:trinkets-updated}{curseforge:1509777}
+            modmenu(optional){modrinth:modmenu}{curseforge:modmenu}
+            firstperson(optional){modrinth:first-person-model}{curseforge:first-person-model}
+            player-animation-library(required){modrinth:player-animation-library}{curseforge:1283899}
+            bettercombat(optional){modrinth:better-combat}{curseforge:639842}
+      - name: Publish NeoForge 26.3
+        if: inputs.target != 'github'
+        uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075 # v3.3.1
+        with:
+          files: minecraft-26.3/build/libs/riposte-${{ steps.release.outputs.mod_version }}+26.3-neoforge.jar
+          name: Riposte ${{ steps.release.outputs.mod_version }}+26.3-neoforge
+          version: ${{ steps.release.outputs.mod_version }}+26.3-neoforge
+          version-type: release
+          changelog-file: build/release-notes.md
+          game-versions: '26.3'
+          loaders: neoforge
+          java: '25'
+          modrinth-id: dMV6OgNj
+          modrinth-token: ${{ (inputs.target == 'modrinth' || inputs.target == 'all') && secrets.MODRINTH_TOKEN || '' }}
+          curseforge-id: '1567104'
+          curseforge-token: ${{ (inputs.target == 'curseforge' || inputs.target == 'all') && secrets.CURSEFORGE_TOKEN || '' }}
+          dependencies: |
+            klf(required){modrinth:kotlin-lang-forge}{curseforge:1244682}
+            fzzy_config(required){modrinth:fzzy-config}{curseforge:fzzy-config}
+            trinkets_updated(required){modrinth:trinkets-updated}{curseforge:1509777}
+            player-animation-library(required){modrinth:player-animation-library}{curseforge:1283899}
+            firstperson(optional){modrinth:first-person-model}{curseforge:first-person-model}
+            bettercombat(optional){modrinth:better-combat}{curseforge:639842}
       - name: Add optional integrations to GitHub release notes
         if: inputs.target == 'github' || inputs.target == 'all'
         shell: bash
@@ -132,7 +211,8 @@ jobs:
           ### Optional integrations
 
           - Fabric and NeoForge: [Better Combat](https://modrinth.com/mod/better-combat).
-          - Fabric: [Mod Menu](https://modrinth.com/mod/modmenu) and [First-person Model](https://modrinth.com/mod/first-person-model).
+          - Fabric: [Mod Menu](https://modrinth.com/mod/modmenu).
+          - Fabric and 26.3 NeoForge: [First-person Model](https://modrinth.com/mod/first-person-model).
           EOF
       - name: Publish GitHub release
         if: inputs.target == 'github' || inputs.target == 'all'
@@ -141,6 +221,9 @@ jobs:
           files: |
             build/libs/riposte-${{ steps.release.outputs.version }}-fabric.jar
             neoforge/build/libs/riposte-${{ steps.release.outputs.version }}-neoforge.jar
+            fabric-1.20.1/build/libs/riposte-${{ steps.release.outputs.mod_version }}+1.20.1-fabric.jar
+            minecraft-26.3/build/libs/riposte-${{ steps.release.outputs.mod_version }}+26.3-fabric.jar
+            minecraft-26.3/build/libs/riposte-${{ steps.release.outputs.mod_version }}+26.3-neoforge.jar
           name: Riposte ${{ steps.release.outputs.version }}
           version: ${{ steps.release.outputs.version }}
           version-type: release
