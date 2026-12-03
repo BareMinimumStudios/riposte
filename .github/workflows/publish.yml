@@ -120,6 +120,17 @@ jobs:
             curios(required){modrinth:curios}{curseforge:curios}
             player-animation-library(required){modrinth:player-animation-library}{curseforge:1283899}
             bettercombat(optional){modrinth:better-combat}{curseforge:639842}
+      - name: Add optional integrations to GitHub release notes
+        if: inputs.target == 'github' || inputs.target == 'all'
+        shell: bash
+        run: |
+          cat >> build/release-notes.md <<'EOF'
+
+          ### Optional integrations
+
+          - Fabric and NeoForge: [Better Combat](https://modrinth.com/mod/better-combat).
+          - Fabric: [Mod Menu](https://modrinth.com/mod/modmenu) and [First-person Model](https://modrinth.com/mod/first-person-model).
+          EOF
       - name: Publish GitHub release
         if: inputs.target == 'github' || inputs.target == 'all'
         uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075 # v3.3.1

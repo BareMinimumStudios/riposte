@@ -48,6 +48,11 @@ dependencies {
     val curios = "top.theillusivec4.curios:curios-neoforge:9.6.1+1.21.1"
     compileOnly("$curios:api")
     runtimeOnly(curios)
+    if (providers.gradleProperty("testWithBetterCombat").isPresent) {
+        runtimeOnly("maven.modrinth:5sy6g3kz:VhIOvcXP")
+        runtimeOnly("maven.modrinth:gedNE4y2:HJZB6bmA")
+        runtimeOnly("maven.modrinth:9s6osm5g:15.0.140+neoforge")
+    }
 }
 
 tasks.processResources {

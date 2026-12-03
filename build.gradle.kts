@@ -52,6 +52,14 @@ dependencies {
     modImplementation("com.zigythebird.playeranim:PlayerAnimationLibFabric:1.1.6+mc.1.21.1")
 
     modCompileOnly("maven.modrinth:first-person-model:" + versionProperty("first_person_model_version"))
+    if (providers.gradleProperty("testWithBetterCombat").isPresent) {
+        modLocalRuntime("maven.modrinth:5sy6g3kz:JJQpBecL")
+        modLocalRuntime("maven.modrinth:gedNE4y2:CkedfDp3")
+        modLocalRuntime("maven.modrinth:9s6osm5g:15.0.140+fabric")
+    }
+    if (providers.gradleProperty("testWithFirstPersonModel").isPresent) {
+        modLocalRuntime("maven.modrinth:first-person-model:" + versionProperty("first_person_model_version"))
+    }
     modLocalRuntime("maven.modrinth:entitytexturefeatures:" + versionProperty("etf_version"))
     modLocalRuntime("maven.modrinth:entity-model-features:" + versionProperty("emf_version"))
 }
