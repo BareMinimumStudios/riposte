@@ -1,6 +1,7 @@
 package nel.riposte.neoforge
 
 import nel.riposte.FinisherCameraTrack
+import nel.riposte.ParryAnimations
 import nel.riposte.FinisherCameraCue
 import nel.riposte.config.RiposteConfig
 import net.minecraft.core.particles.ParticleTypes
@@ -220,11 +221,7 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
         }
         PacketDistributor.sendToPlayer(player, ParryCooldown(cooldown, time - state.cooldownStartedAt + state.cooldownCredit))
 
-        val animation = when {
-            isFall -> "parry_fall_damage"
-            hasRiposteWeapon(player) -> "parry_weapon"
-            else -> "parry_fist"
-        }
+        val animation = if (isFall) ParryAnimations.FALL else ParryAnimations.groundVariant(hasRiposteWeapon(player))
         animate(player, animation)
         if (lethal) PacketDistributor.sendToPlayer(player, ParryAnimation(player.id, "lethal_outline"))
         player.playSound(if (isFall) SoundEvents.PLAYER_ATTACK_SWEEP else SoundEvents.SHIELD_BLOCK, 0.8f, 1f)

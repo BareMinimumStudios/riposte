@@ -8,6 +8,7 @@ import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonConfiguration
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode
 import com.zigythebird.playeranimcore.enums.PlayState
 import nel.riposte.BetterCombatSwing
+import nel.riposte.ParryAnimations
 import nel.riposte.RipostePalPlayback
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent
 import com.mojang.blaze3d.platform.InputConstants
@@ -351,10 +352,10 @@ internal object NeoForgeParryClient {
         }
         if (player === client.player) {
             when (packet.key) {
-                "parry_weapon", "parry_fist", "parry_fall_damage" -> {
+                ParryAnimations.FALL, in ParryAnimations.ground -> {
                     val time = now()
                     parryAt = time
-                    fallParry = packet.key == "parry_fall_damage"
+                    fallParry = packet.key == ParryAnimations.FALL
                     if (!fallParry) flashAt = time
                 }
                 "weapon_kick_hit", "kick_hit" -> {

@@ -8,6 +8,7 @@ import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonConfiguration
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode
 import com.zigythebird.playeranimcore.enums.PlayState
 import nel.riposte.BetterCombatSwing
+import nel.riposte.ParryAnimations
 import nel.riposte.RipostePalPlayback
 import com.mojang.blaze3d.systems.RenderSystem
 import dev.emi.trinkets.api.client.TrinketRenderer
@@ -205,9 +206,8 @@ class RiposteClient : ClientModInitializer {
             data.refundParryCooldown(config.accessories.honorableCape.cooldownCharge.toFloat())
         }
         val animation = when {
-            lastParryWasFall -> "parry_fall_damage"
-            hasWeapon(player) -> weaponParries[random.nextInt(weaponParries.size)]
-            else -> fistParries[random.nextInt(fistParries.size)]
+            lastParryWasFall -> ParryAnimations.FALL
+            else -> ParryAnimations.groundVariant(hasWeapon(player))
         }
         playFirstPersonAnimation(player, animation)
     }
@@ -447,8 +447,6 @@ class RiposteClient : ClientModInitializer {
         private val finisherPrompt = id("textures/gui/finisher_prompt.png")
         private val chargeSound = SoundEvent.of(id("cooldown_charge_finish"))
         private val lethalOutlineId = id("shaders/post/lethal_parry.json")
-        private val weaponParries = listOf("parry_weapon", "parry_weapon1", "parry_weapon2", "parry_weapon3")
-        private val fistParries = listOf("parry_fist", "parry_fist1", "parry_fist2")
         private val keyTextures = ConcurrentHashMap<String, KeyTextureInfo>()
         private val unsupportedKeyCharacters = Regex("[^a-z0-9_]")
 
