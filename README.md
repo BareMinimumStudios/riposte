@@ -2,15 +2,17 @@
 
 ![Riposte](https://cdn.modrinth.com/data/cached_images/2a418daef632186f07359d654469604d994f7002.png)
 
-Read the incoming hit, time your parry, and counter with a kick. Equip accessories to redirect projectiles, parry a fall, or shorten the wait before your next parry. Enable finishers to turn a fight you’ve controlled into an execution.
+Turn a hit into an opening for a kick or finisher. Equip accessories to send projectiles back, parry a fall, or recharge faster.
 
 **Minecraft 1.21.1 · Fabric and NeoForge · Java 21**
 
 [Modrinth](https://modrinth.com/mod/riposte) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/riposte) · [Changelog](CHANGELOG.md)
 
-## How to play
+[Controls](#parry-kick-finish) · [Accessories](#accessories) · [Installation](#installation) · [Settings](#settings)
 
-### Parry and counter
+## Parry, kick, finish
+
+### Time your counter
 
 Press **R** just before an incoming hit. A successful melee parry knocks the attacker back. Attack that same enemy during the follow-up window to trigger a kick combo and send them farther away.
 
@@ -18,7 +20,7 @@ Press **R** just before an incoming hit. A successful melee parry knocks the att
 
 ![Following a parry with an attack to trigger the kick combo](https://cdn.modrinth.com/data/dMV6OgNj/images/f518f7715a516c3ad9eba5100f6d69f05bc1cac7.gif)
 
-### Redirect projectiles and break your fall
+### Parry projectiles and fall damage
 
 Equip an Iron Guard or Copper Guard to parry projectiles. With projectile deflection enabled, aim where you want the projectile to go. Leather Socks or a Copper Guard let you parry fall damage.
 
@@ -26,7 +28,7 @@ Equip an Iron Guard or Copper Guard to parry projectiles. With projectile deflec
 
 ![Parrying fall damage with an equipped accessory](https://cdn.modrinth.com/data/dMV6OgNj/images/cf0dd245d56323fab64deda882842e65cc35c6a2.gif)
 
-### Finish an enemy
+### Execute a finisher
 
 Finishers are off by default. Enable **Finishers** in the server config, then build the gauge or meet the required parry count. The server can award progress for parries, kick combos, or both. When an eligible enemy displays a finisher prompt, press **H** by default.
 
@@ -53,9 +55,13 @@ Some secondary effects vary by loader or server configuration. Iron Guard, Leath
 
 Riposte supports Minecraft 1.21.1 and Java 21. Install the Riposte JAR for your loader.
 
-- **Fabric:** [Fabric API](https://modrinth.com/mod/fabric-api), [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin), and [Trinkets](https://modrinth.com/mod/trinkets). [Mod Menu](https://modrinth.com/mod/modmenu) is optional.
-- **NeoForge:** [Kotlin for Forge](https://modrinth.com/mod/kotlin-for-forge) and [Curios](https://modrinth.com/mod/curios).
-- **Both loaders:** [Fzzy Config](https://modrinth.com/mod/fzzy-config) and [Player Animation Library](https://modrinth.com/mod/player-animation-library). On NeoForge dedicated servers, PAL is optional server-side.
+| Loader | Required mods |
+| --- | --- |
+| Fabric | [Fabric API](https://modrinth.com/mod/fabric-api), [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin), [Trinkets](https://modrinth.com/mod/trinkets) |
+| NeoForge | [Kotlin for Forge](https://modrinth.com/mod/kotlin-for-forge), [Curios](https://modrinth.com/mod/curios) |
+| Both | [Fzzy Config](https://modrinth.com/mod/fzzy-config), [Player Animation Library](https://modrinth.com/mod/player-animation-library) |
+
+[Mod Menu](https://modrinth.com/mod/modmenu) is optional on Fabric. PAL is optional on NeoForge dedicated servers.
 
 Use matching Riposte builds on the client and server.
 
@@ -67,7 +73,13 @@ Use matching Riposte builds on the client and server.
 
 ## Build from source
 
-Use Java 21 and run `./gradlew :build :neoforge:build` (`.\gradlew.bat :build :neoforge:build` on Windows). Fabric artifacts are in `build/libs` and NeoForge artifacts are in `neoforge/build/libs`.
+With Java 21 installed, run:
+
+```sh
+./gradlew :build :neoforge:build
+```
+
+On Windows, use `.\gradlew.bat :build :neoforge:build`. Find the Fabric JAR in `build/libs` and the NeoForge JAR in `neoforge/build/libs`.
 
 ## Credits
 

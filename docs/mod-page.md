@@ -2,13 +2,13 @@
 
 ![Riposte](https://cdn.modrinth.com/data/cached_images/2a418daef632186f07359d654469604d994f7002.png)
 
-Read the incoming hit, time your parry, and counter with a kick. Equip accessories to redirect projectiles, parry a fall, or shorten the wait before your next parry. Enable finishers to turn a fight you’ve controlled into an execution.
+Turn a hit into an opening for a kick or finisher. Equip accessories to send projectiles back, parry a fall, or recharge faster.
 
 **Minecraft 1.21.1 · Fabric and NeoForge · Java 21**
 
-## How to play
+## Parry, kick, finish
 
-### Parry and counter
+### Time your counter
 
 Press **R** just before an incoming hit. A successful melee parry knocks the attacker back. Attack that same enemy during the follow-up window to trigger a kick combo and send them farther away.
 
@@ -16,7 +16,7 @@ Press **R** just before an incoming hit. A successful melee parry knocks the att
 
 ![Following a parry with an attack to trigger the kick combo](https://cdn.modrinth.com/data/dMV6OgNj/images/f518f7715a516c3ad9eba5100f6d69f05bc1cac7.gif)
 
-### Redirect projectiles and break your fall
+### Parry projectiles and fall damage
 
 Equip an Iron Guard or Copper Guard to parry projectiles. With projectile deflection enabled, aim where you want the projectile to go. Leather Socks or a Copper Guard let you parry fall damage.
 
@@ -24,13 +24,15 @@ Equip an Iron Guard or Copper Guard to parry projectiles. With projectile deflec
 
 ![Parrying fall damage with an equipped accessory](https://cdn.modrinth.com/data/dMV6OgNj/images/cf0dd245d56323fab64deda882842e65cc35c6a2.gif)
 
-### Finish an enemy
+### Execute a finisher
 
 Finishers are off by default. Enable **Finishers** in the server config, then build the gauge or meet the required parry count. The server can award progress for parries, kick combos, or both. When an eligible enemy displays a finisher prompt, press **H** by default.
 
 ## Choose your accessories
 
-**Iron Guard** helps against projectile attacks. **Leather Socks** give you a way to recover from a fall. **Copper Guard** covers both, while **Void Guard** handles a wider range of hits. **Bloodlustful Ring** gives you a longer window to parry, **Neural Link** speeds up recharge, and **Shulker Head Plate** adds a head slot. On Fabric, **Honorable Cape** refunds part of your cooldown after a successful parry.
+- **Defend against more hits** with Iron Guard for projectiles, Leather Socks for falls, Copper Guard for both, or Void Guard for a wider range of damage.
+- **Adjust your timing** with Bloodlustful Ring for a longer parry window or Neural Link for faster recharge.
+- **Round out your loadout** with Shulker Head Plate for an extra head slot. On Fabric, Honorable Cape refunds part of the cooldown after a successful parry.
 
 ![Equipping Riposte accessories in the Trinkets interface](https://cdn.modrinth.com/data/dMV6OgNj/images/b2278858ccca8dfd60198a2e6029f0ac012f9048.gif)
 
