@@ -92,7 +92,7 @@ Install the Java 17, 21, and 25 toolchains, then build all five release JARs.
 ./gradlew buildAllReleases
 ```
 
-On Windows, use `.\gradlew.bat buildAllReleases`. The JAR names follow `riposte-3.0.0+<minecraft>-<loader>.jar`.
+On Windows, use `.\gradlew.bat buildAllReleases`. The JAR names follow `riposte-3.0.1+<minecraft>-<loader>.jar`.
 
 ## Credits
 
