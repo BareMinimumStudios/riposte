@@ -1,0 +1,48 @@
+{
+	"schemaVersion": 1,
+	"id": "riposte",
+	"version": "${version}",
+	"name": "Riposte",
+	"description": "Timed parries, kick counters, and optional finishers for Minecraft combat.",
+	"authors": [
+		"pokesmells",
+		"NelA470"
+	],
+	"contact": {
+		"homepage": "https://github.com/BareMinimumStudios/riposte",
+		"sources": "https://github.com/BareMinimumStudios/riposte"
+	},
+	"license": "BML-1.1",
+	"icon": "assets/riposte/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"nel.riposte.Riposte"
+		],
+		"client": [
+			"nel.riposte.client.RiposteClient"
+		]
+	},
+	"mixins": [
+		"riposte.mixins.json",
+		{
+			"config": "riposte.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.15.11",
+		"minecraft": "~1.20.1",
+		"java": ">=17",
+		"fabric-api": "*",
+		"fzzy_config": "*",
+		"player-animator": "*",
+		"trinkets": ">=3.7.0",
+		"fabric-language-kotlin": ">=1.13.7+kotlin.2.2.21"
+	},
+	"suggests": {
+		"bettercombat": "*",
+		"modmenu": "*",
+		"firstperson": "*"
+	}
+}

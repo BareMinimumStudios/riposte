@@ -16,3 +16,4 @@ pluginManagement {
 
 rootProject.name = "riposte"
 include("neoforge")
+include("fabric-1.20.1")

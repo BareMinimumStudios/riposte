@@ -1,0 +1,19 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "nel.riposte.client.mixin",
+	"compatibilityLevel": "JAVA_17",
+	"client": [
+		"CameraMixin",
+		"GameRendererInvoker",
+		"FovMixin",
+		"PlayerEntityModelMixin",
+		"HeldItemRendererMixin",
+		"AbstractClientPlayerEntityMixin",
+		"MouseMixin",
+		"ArmorFeatureRendererMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}
