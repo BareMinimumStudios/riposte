@@ -1,6 +1,7 @@
 package nel.riposte.fabric
 
 import nel.riposte.Accessory
+import nel.riposte.CombatAnimation
 import nel.riposte.ExecuteFinisher
 import nel.riposte.FinisherPrompt
 import nel.riposte.ParryCooldown
@@ -44,6 +45,13 @@ class RiposteFabric : ModInitializer {
         }
         PayloadTypeRegistry.clientboundPlay().register(FinisherPrompt.TYPE, FinisherPrompt.CODEC)
         PayloadTypeRegistry.serverboundPlay().register(ExecuteFinisher.TYPE, ExecuteFinisher.CODEC)
+        PayloadTypeRegistry.clientboundPlay().register(CombatAnimation.TYPE, CombatAnimation.CODEC)
+        ServerParry.sendAnimation = { player, packet ->
+            for (watcher in net.fabricmc.fabric.api.networking.v1.PlayerLookup.tracking(player)) {
+                if (watcher !== player && ServerPlayNetworking.canSend(watcher, CombatAnimation.TYPE)) ServerPlayNetworking.send(watcher, packet)
+            }
+            ServerPlayNetworking.send(player, packet)
+        }
         ServerFinishers.sendPrompt = ServerPlayNetworking::send
         ServerPlayNetworking.registerGlobalReceiver(ExecuteFinisher.TYPE) { packet, context ->
             ServerFinishers.execute(context.player(), packet.entityId)

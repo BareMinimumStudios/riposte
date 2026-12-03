@@ -10,8 +10,6 @@ import net.minecraft.server.level.ServerPlayer
 import net.minecraft.server.packs.resources.ResourceManager
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener
 import net.minecraft.sounds.SoundSource
-import net.minecraft.tags.ItemTags
-import net.minecraft.world.item.Items
 import net.minecraft.util.profiling.ProfilerFiller
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.level.block.Blocks
@@ -33,7 +31,6 @@ internal object ServerFinishers {
     private val states = WeakHashMap<ServerPlayer, PlayerState>()
     private val logger = LoggerFactory.getLogger(ServerFinishers::class.java)
     private val gson = Gson()
-    private val weaponTags = listOf(ItemTags.SWORDS, ItemTags.AXES, ItemTags.PICKAXES, ItemTags.SHOVELS, ItemTags.HOES)
     private var definitions = emptyList<FinisherDefinition>()
 
     val reloadId = Identifier.fromNamespaceAndPath("riposte", "finishers")
@@ -91,9 +88,11 @@ internal object ServerFinishers {
         if (!ready(player, target, charge)) return false
         val definition = definitions.filter { matches(it, player, target) }.randomOrNull() ?: return false
 
+        val clip = definition.animation_id ?: return false
         state.charges.remove(target)
         state.active = Active(target, definition)
         updatePrompt(player, state, -1)
+        ServerParry.animate(player, clip)
         return true
     }
 
@@ -118,6 +117,7 @@ internal object ServerFinishers {
                 player.distanceToSqr(target) > 36.0 || active.tick >= active.definition.total_duration_ticks
             ) {
                 state.active = null
+                ServerParry.animate(player, "finisher_stop")
             } else {
                 active.tick++
                 player.setDeltaMovement(0.0, player.deltaMovement.y, 0.0)
@@ -163,8 +163,7 @@ internal object ServerFinishers {
             height > 2.3f || width > 1.4f -> "LARGE"
             else -> "MEDIUM"
         }
-        val stack = player.mainHandItem
-        val weapon = if (weaponTags.any { stack.`is`(it) } || stack.`is`(Items.TRIDENT)) "WEAPON" else "FIST"
+        val weapon = if (hasRiposteWeapon(player)) "WEAPON" else "FIST"
         val requirement = definition.weapon_requirement
         return (definition.target_size.equals(size, true) || definition.target_size.equals("ALL", true))
             && (!definition.requires_grounded || target.onGround())

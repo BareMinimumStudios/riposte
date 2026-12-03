@@ -1,5 +1,7 @@
 package nel.riposte.neoforge
 
+import nel.riposte.CombatAnimationPlayer
+import nel.riposte.CombatAnimation
 import nel.riposte.ExecuteFinisher
 import nel.riposte.FinisherPromptOverlay
 import nel.riposte.FinisherPrompt
@@ -17,12 +19,15 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent
 import net.neoforged.neoforge.client.network.ClientPacketDistributor
 import net.neoforged.neoforge.common.NeoForge
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent
 import com.mojang.blaze3d.platform.InputConstants
 
 internal object RiposteNeoForgeClient {
     fun register(bus: IEventBus) {
         RiposteSettings.registerClient()
+        bus.addListener<FMLClientSetupEvent> { event -> event.enqueueWork(CombatAnimationPlayer::register) }
         bus.addListener<RegisterClientPayloadHandlersEvent> { event ->
+            event.register(CombatAnimation.TYPE) { packet, _ -> CombatAnimationPlayer.play(packet) }
             event.register(FinisherPrompt.TYPE) { packet, _ -> FinisherPromptOverlay.targetId = packet.entityId }
             event.register(ParryCooldown.TYPE) { packet, _ -> ParryCooldownOverlay.update(packet) }
         }

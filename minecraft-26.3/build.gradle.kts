@@ -53,6 +53,7 @@ cloche {
                 }
             }
             dependency { modId = "fzzy_config"; version("0.7.7") }
+            dependency { modId = "player_animation_library"; version("1.2.10") }
             dependency {
                 modId = "trinkets_updated"
                 version("4.2.1")
@@ -63,6 +64,7 @@ cloche {
     common {
         dependencies {
             implementation("maven.modrinth:trinkets-updated:lVR1OKgV")
+            implementation("maven.modrinth:ha1mEyJS:caGZhbw9")
         }
     }
 
@@ -115,7 +117,7 @@ tasks.withType<ProcessResources>().matching {
 }.configureEach {
     from(rootProject.file("src/main/resources")) {
         include("assets/riposte/icon.png", "assets/riposte/models/item/**", "assets/riposte/lang/**")
-        include("assets/riposte/textures/gui/finisher_prompt.png")
+        include("assets/riposte/textures/gui/finisher_prompt.png", "assets/riposte/player_animations/**")
         include("assets/riposte/textures/gui/cooldown_parry*.png", "assets/riposte/sounds/**", "assets/riposte/sounds.json")
         include("assets/riposte/textures/item/**", "data/riposte/tags/item/**")
         include("data/trinkets/**", "data/riposte/finishers/**")

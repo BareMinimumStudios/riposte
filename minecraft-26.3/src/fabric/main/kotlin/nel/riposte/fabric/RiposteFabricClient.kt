@@ -1,5 +1,7 @@
 package nel.riposte.fabric
 
+import nel.riposte.CombatAnimationPlayer
+import nel.riposte.CombatAnimation
 import nel.riposte.ExecuteFinisher
 import nel.riposte.FinisherPromptOverlay
 import nel.riposte.FinisherPrompt
@@ -19,6 +21,8 @@ import com.mojang.blaze3d.platform.InputConstants
 class RiposteFabricClient : ClientModInitializer {
     override fun onInitializeClient() {
         RiposteSettings.registerClient()
+        CombatAnimationPlayer.register()
+        ClientPlayNetworking.registerGlobalReceiver(CombatAnimation.TYPE) { packet, _ -> CombatAnimationPlayer.play(packet) }
         ClientPlayNetworking.registerGlobalReceiver(ParryCooldown.TYPE) { packet, _ -> ParryCooldownOverlay.update(packet) }
         ClientPlayNetworking.registerGlobalReceiver(FinisherPrompt.TYPE) { packet, _ -> FinisherPromptOverlay.targetId = packet.entityId }
         val category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("riposte", "keys"))

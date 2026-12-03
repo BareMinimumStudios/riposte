@@ -30,6 +30,8 @@ internal object ServerParry {
         var fallSpeedUntil = 0L
     }
 
+    var sendAnimation: (ServerPlayer, CombatAnimation) -> Unit = { _, _ -> }
+
     var sendCooldown: (ServerPlayer, ParryCooldown) -> Unit = { _, _ -> }
 
     private val states = WeakHashMap<ServerPlayer, State>()
@@ -46,6 +48,7 @@ internal object ServerParry {
         state.timing.begin(now)
         state.counterTarget = null
         sendCooldown(player, ParryCooldown(cooldown, 0))
+        animate(player, if (hasRiposteWeapon(player)) "parry_weapon_ready" else "parry_fist_ready")
         return true
     }
 
@@ -125,6 +128,7 @@ internal object ServerParry {
             state.timing.refundCooldown((cooldown * config.accessories.honorableCape.cooldownCharge).toLong())
         }
         sendCooldown(player, ParryCooldown(cooldown, state.timing.elapsedCooldown(now)))
+        animate(player, if (falling) ParryAnimations.FALL else ParryAnimations.groundVariant(hasRiposteWeapon(player)))
         player.playSound(if (falling) SoundEvents.PLAYER_ATTACK_SWEEP else SoundEvents.SHIELD_BLOCK.value(), 0.8f, 1f)
         return true
     }
@@ -147,6 +151,7 @@ internal object ServerParry {
             )
         }
         knockBack(target, player, config.parryKnockback * config.kickComboKnockbackMultiplier, source, amount)
+        animate(player, if (hasRiposteWeapon(player)) "weapon_kick_hit" else "kick_hit")
         player.playSound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1f, 1f)
     }
 
@@ -215,6 +220,8 @@ internal object ServerParry {
         TrinketsApi.getAttachment(player).isEquipped(item(accessory), false)
 
     private fun item(accessory: Accessory) = BuiltInRegistries.ITEM.getOrThrow(accessory.key).value()
+
+    fun animate(player: ServerPlayer, clip: String) = sendAnimation(player, CombatAnimation(player.id, clip))
 
     private fun now(): Long = System.nanoTime() / 1_000_000
 }
