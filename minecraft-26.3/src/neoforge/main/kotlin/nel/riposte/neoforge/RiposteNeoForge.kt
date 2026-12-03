@@ -2,16 +2,20 @@ package nel.riposte.neoforge
 
 import nel.riposte.Accessory
 import nel.riposte.RiposteSettings
+import nel.riposte.ServerParry
 import nel.riposte.accessoryTabId
 import nel.riposte.createAccessoryTab
 import nel.riposte.registerAccessoryAttributes
 import net.neoforged.api.distmarker.Dist
 import net.neoforged.fml.loading.FMLEnvironment
 import net.minecraft.core.registries.Registries
+import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.item.CreativeModeTab
 import net.minecraft.world.item.Item
 import net.neoforged.bus.api.IEventBus
 import net.neoforged.fml.common.Mod
+import net.neoforged.neoforge.common.NeoForge
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent
 import net.neoforged.neoforge.registries.DeferredRegister
 import net.neoforged.neoforge.registries.RegisterEvent
 import java.util.function.Supplier
@@ -20,6 +24,10 @@ import java.util.function.Supplier
 class RiposteNeoForge(bus: IEventBus) {
     init {
         RiposteSettings.registerCommon()
+        NeoForge.EVENT_BUS.addListener<LivingIncomingDamageEvent> { event ->
+            val player = event.entity as? ServerPlayer ?: return@addListener
+            if (ServerParry.preventsDamage(player, event.source)) event.isCanceled = true
+        }
         if (FMLEnvironment.getDist() == Dist.CLIENT) RiposteSettings.registerClient()
         bus.addListener<RegisterEvent> { event ->
             if (event.registryKey == Registries.ATTRIBUTE) registerAccessoryAttributes()

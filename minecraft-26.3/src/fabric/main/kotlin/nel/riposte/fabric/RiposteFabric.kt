@@ -2,17 +2,23 @@ package nel.riposte.fabric
 
 import nel.riposte.Accessory
 import nel.riposte.RiposteSettings
+import nel.riposte.ServerParry
 import nel.riposte.accessoryTabId
 import nel.riposte.createAccessoryTab
 import nel.riposte.registerAccessoryAttributes
 import net.fabricmc.api.ModInitializer
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab
+import net.minecraft.server.level.ServerPlayer
 import net.minecraft.core.Registry
 import net.minecraft.core.registries.BuiltInRegistries
 
 class RiposteFabric : ModInitializer {
     override fun onInitialize() {
         RiposteSettings.registerCommon()
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register { entity, source, _ ->
+            entity !is ServerPlayer || !ServerParry.preventsDamage(entity, source)
+        }
         registerAccessoryAttributes()
         for (accessory in Accessory.entries) {
             Registry.register(BuiltInRegistries.ITEM, accessory.key, accessory.create())
