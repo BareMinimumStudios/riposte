@@ -13,10 +13,12 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   publish:
+    permissions:
+      contents: write
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
@@ -31,7 +33,7 @@ jobs:
         run: |
           mod_version=$(sed -n 's/^mod_version=//p' gradle.properties | tr -d '\r')
           minecraft_version=$(sed -n 's/^minecraft_version=//p' gradle.properties | tr -d '\r')
-          version="$mod_version+$minecraft_version-fabric"
+          version="$mod_version+$minecraft_version"
           if [[ -z "$mod_version" || -z "$minecraft_version" ]]; then
             echo "::error::Set mod_version and minecraft_version in gradle.properties."
             exit 1
@@ -43,20 +45,43 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "minecraft_version=$minecraft_version" >> "$GITHUB_OUTPUT"
       - name: Build release
-        run: bash ./gradlew :clean :build
+        run: bash ./gradlew :build :neoforge:build
+      - name: Verify release artifacts and extract release notes
+        shell: bash
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          test -s "build/libs/riposte-$VERSION-fabric.jar"
+          test -s "neoforge/build/libs/riposte-$VERSION-neoforge.jar"
+          awk '/^## / { if (first++) exit; next } first' CHANGELOG.md > build/release-notes.md
+          if ! grep -q '^- ' build/release-notes.md; then
+            echo "::error::Add notes to the first changelog section."
+            exit 1
+          fi
+      - name: Require storefront credential
+        if: inputs.target != 'github'
+        env:
+          TARGET: ${{ inputs.target }}
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+        run: |
+          if [[ "$TARGET" == modrinth && -z "$MODRINTH_TOKEN" ]] ||
+             [[ "$TARGET" == curseforge && -z "$CURSEFORGE_TOKEN" ]]; then
+            echo "::error::Configure the credential for the selected publishing destination."
+            exit 1
+          fi
       - name: Publish Fabric release
+        if: inputs.target != 'github'
         uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075 # v3.3.1
         with:
-          files: build/libs/riposte-${{ steps.release.outputs.version }}.jar
-          name: Riposte ${{ steps.release.outputs.version }}
-          version: ${{ steps.release.outputs.version }}
+          files: build/libs/riposte-${{ steps.release.outputs.version }}-fabric.jar
+          name: Riposte ${{ steps.release.outputs.version }}-fabric
+          version: ${{ steps.release.outputs.version }}-fabric
           version-type: release
-          changelog-file: CHANGELOG.md
+          changelog-file: build/release-notes.md
           game-versions: ${{ steps.release.outputs.minecraft_version }}
           loaders: fabric
           java: '21'
-          github-tag: ${{ github.ref_name }}
-          github-token: ${{ inputs.target == 'github' && github.token || '' }}
           modrinth-id: dMV6OgNj
           modrinth-token: ${{ inputs.target == 'modrinth' && secrets.MODRINTH_TOKEN || '' }}
           curseforge-id: '1567104'
@@ -66,4 +91,38 @@ jobs:
             fabric-language-kotlin(required){modrinth:fabric-language-kotlin}{curseforge:fabric-language-kotlin}
             fzzy_config(required){modrinth:fzzy-config}{curseforge:fzzy-config}
             trinkets(required){modrinth:trinkets}{curseforge:trinkets}
-            player-animation-library(required){modrinth:player-animation-library}{curseforge:player-animation-library}
+            player-animation-library(required){modrinth:player-animation-library}{curseforge:1283899}
+      - name: Publish NeoForge release
+        if: inputs.target != 'github'
+        uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075 # v3.3.1
+        with:
+          files: neoforge/build/libs/riposte-${{ steps.release.outputs.version }}-neoforge.jar
+          name: Riposte ${{ steps.release.outputs.version }}-neoforge
+          version: ${{ steps.release.outputs.version }}-neoforge
+          version-type: release
+          changelog-file: build/release-notes.md
+          game-versions: ${{ steps.release.outputs.minecraft_version }}
+          loaders: neoforge
+          java: '21'
+          modrinth-id: dMV6OgNj
+          modrinth-token: ${{ inputs.target == 'modrinth' && secrets.MODRINTH_TOKEN || '' }}
+          curseforge-id: '1567104'
+          curseforge-token: ${{ inputs.target == 'curseforge' && secrets.CURSEFORGE_TOKEN || '' }}
+          dependencies: |
+            kotlinforforge(required){modrinth:kotlin-for-forge}{curseforge:kotlin-for-forge}
+            fzzy_config(required){modrinth:fzzy-config}{curseforge:fzzy-config}
+            curios(required){modrinth:curios}{curseforge:curios}
+            player-animation-library(required){modrinth:player-animation-library}{curseforge:1283899}
+      - name: Publish GitHub release
+        if: inputs.target == 'github'
+        uses: Kira-NT/mc-publish@52307b03863581dec6b652b83e597aec02ebb075 # v3.3.1
+        with:
+          files: |
+            build/libs/riposte-${{ steps.release.outputs.version }}-fabric.jar
+            neoforge/build/libs/riposte-${{ steps.release.outputs.version }}-neoforge.jar
+          name: Riposte ${{ steps.release.outputs.version }}
+          version: ${{ steps.release.outputs.version }}
+          version-type: release
+          changelog-file: build/release-notes.md
+          github-tag: ${{ github.ref_name }}
+          github-token: ${{ github.token }}

@@ -17,7 +17,13 @@ Time a parry to interrupt an incoming hit, then follow up with a kick or finishe
 
 ## Installation
 
-For Minecraft 1.21.1 on Fabric, install [Fabric API](https://modrinth.com/mod/fabric-api), [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin), [Fzzy Config](https://modrinth.com/mod/fzzy-config), [Trinkets](https://modrinth.com/mod/trinkets), and [Player Animator](https://modrinth.com/mod/playeranimator). [Mod Menu](https://modrinth.com/mod/modmenu) provides convenient access to the client settings.
+Riposte supports Minecraft 1.21.1 and Java 21. Install the Riposte JAR for your loader.
+
+- **Fabric:** [Fabric API](https://modrinth.com/mod/fabric-api), [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin), and [Trinkets](https://modrinth.com/mod/trinkets). [Mod Menu](https://modrinth.com/mod/modmenu) is optional.
+- **NeoForge:** [Kotlin for Forge](https://modrinth.com/mod/kotlin-for-forge) and [Curios](https://modrinth.com/mod/curios).
+- **Both loaders:** [Fzzy Config](https://modrinth.com/mod/fzzy-config) and [Player Animation Library](https://modrinth.com/mod/player-animation-library). On NeoForge dedicated servers, PAL is optional server-side.
+
+Use matching Riposte builds on the client and server.
 
 The server config controls combat timing, knockback, and accessory effects. The client config controls input, particles, sound, and camera effects.
 

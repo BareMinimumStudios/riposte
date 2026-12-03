@@ -6,7 +6,7 @@ license="BML-1.1"
 modId="riposte"
 version="${version}"
 displayName="Riposte"
-description="Development build of Riposte's NeoForge equipment port."
+description="Parry incoming attacks, counter with kicks, and execute finishers."
 logoFile="assets/riposte/icon.png"
 authors="NelA470, Bare Minimum Studios"
 

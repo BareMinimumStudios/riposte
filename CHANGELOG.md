@@ -6,12 +6,21 @@ Release notes follow [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.
 
 ### Added
 
-- Added a NeoForge development target for Curios equipment and shared Fzzy Config settings.
+- Added NeoForge support with Curios equipment and shared Fzzy Config settings.
+- Added a cooldown HUD on NeoForge and a visibility toggle on both loaders.
 
 ### Changed
 
-- Migrated the Fabric build to Kotlin DSL and Gradle 9.9.3.
+- Rewrote Riposte in Kotlin and migrated the build to Kotlin DSL and Gradle 9.9.3.
+- Ported parry, kick, and finisher visuals to Player Animation Library.
 - Updated the project license for rewrite contributions to BML 1.1 and preserved upstream attribution.
+
+### Fixed
+
+- Validated finisher requests on the server and fixed accessory recipes.
+- Fixed lethal parry outline cleanup and aligned camera, held-item, and armor animation timing across loaders.
+- Fixed repeated hits bypassing a successful parry for Spore's Spitter.
+- Made Riposte's HUD and finisher prompt respect F1.
 
 ### Removed
 
