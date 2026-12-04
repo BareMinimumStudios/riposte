@@ -15,39 +15,39 @@
 
 <p align="center"><strong>Minecraft 1.20.1, 1.21.1 &amp; 26.3 · Client &amp; Server</strong></p>
 
-Parry incoming attacks, counter with a kick, and finish weakened enemies with cinematic takedowns.
+Let them swing first. Catch the hit, kick them back, or finish the fight with a takedown.
 
 [Controls](#parry-kick-finish) · [Accessories](#accessories) · [Installation](#installation) · [Settings](#settings) · [Changelog](CHANGELOG.md)
 
 ## Parry, kick, finish
 
-### Parry and kick
+### Catch a hit. Kick back.
 
-Press **R** just before a hit lands. Strike the same attacker during the counter window to follow the parry with a kick and send them flying.
+Tap **R** just before the hit lands. Hit that same mob right after the parry and you’ll kick it flying.
 
 ![A zombie rushes the player, gets parried, and is knocked back by a kick](docs/media/parry-and-kick.gif)
 
-### Reflect a projectile
+### Send the bolt back
 
-Equip an **Iron Guard** in your parry slot. With projectile deflection enabled, aim at the pillager and press **R** as the bolt reaches you to send it back.
+Put an **Iron Guard** in your parry slot, aim at the pillager, and tap **R** just as the bolt reaches you. With projectile deflection on, it goes right back where you aimed.
 
 ![A pillager fires a crossbow bolt and the player parries it back toward the pillager](docs/media/projectile-parry.gif)
 
-### Parry fall damage
+### Parry the ground
 
-Equip **Leather Socks** in your parry slot and press **R** just before you hit the ground. A successful parry cancels the fall damage and rolls through the landing.
+Take the drop with **Leather Socks** in your parry slot. Tap **R** at the last second and roll out of the landing with your hearts intact.
 
 ![The player falls from a height and rolls through the landing without losing health](docs/media/fall-parry.gif)
 
-### Parry a lethal command with Void Guard
+### Yes, you can parry /kill
 
-Equip **Void Guard** in your parry slot. In this Minecraft 26.3 demo, three timed parries block **/kill** three times. Watch the health bar stay full through all three attempts.
+With **Void Guard** in your parry slot, even **/kill** can be parried. Watch the hearts in the 26.3 clip. Three commands, three parries, full health.
 
 ![Void Guard blocks a lethal command during a timed parry](docs/media/void-guard-parry.gif)
 
-### Finish a weakened enemy
+### Finish the fight
 
-Enable **Finishers** in the server config. Build progress with successful parries or kick combos, then press **H** when the finisher prompt appears over an eligible enemy.
+Turn on **Finishers** in the server config. Land parries or kick combos to build progress. When **H** pops up over a weakened mob, press it to go in for the finish.
 
 ![A weakened zombie attacks, is parried, and is taken down with a sword finisher](docs/media/sword-finisher.gif)
 
