@@ -39,7 +39,7 @@ Equip **Leather Socks** in your parry slot and press **R** just before you hit t
 
 ### Parry a lethal command with Void Guard
 
-Equip **Void Guard** in your parry slot. In this Minecraft 26.3 demo, a timed parry blocks the damage from Minecraft’s **/kill** command.
+Equip **Void Guard** in your parry slot. In this Minecraft 26.3 demo, three timed parries block **/kill** three times. Watch the health bar stay full through all three attempts.
 
 ![Void Guard blocks a lethal command during a timed parry](https://raw.githubusercontent.com/BareMinimumStudios/riposte/main/docs/media/void-guard-parry.gif)
 
