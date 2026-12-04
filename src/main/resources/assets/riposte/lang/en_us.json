@@ -142,6 +142,8 @@
   "riposte.client.particles.heavyParticleVelocity": "Heavy Particle Velocity",
 
   "riposte.client.firstPersonAnimations": "First Person Animations",
+  "riposte.client.showParryArms": "Show Parry Arms",
+  "riposte.client.showParryArms.desc": "Show arms during first-person weapon parries. The held items still animate when this is off.",
   "riposte.client.parryActivation": "Parry Activation",
   "riposte.client.iconCooldown": "Icon Cooldown",
   "riposte.client.iconAnchor": "Icon Anchor Point",

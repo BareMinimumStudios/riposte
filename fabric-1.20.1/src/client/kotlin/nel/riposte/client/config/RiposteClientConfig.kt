@@ -31,6 +31,7 @@ class RiposteClientConfig : Config(Identifier("riposte", "client")) {
 
     @JvmField var parryActivation: ExecutionMode = ExecutionMode.KEYBIND
     @JvmField var firstPersonAnimations: Boolean = true
+    @JvmField var showParryArms: Boolean = true
 
     @JvmField var iconCooldownGroup: ConfigGroup = ConfigGroup("iconCooldown")
     @JvmField var showCooldownHud: Boolean = true

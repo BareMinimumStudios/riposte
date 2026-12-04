@@ -48,11 +48,11 @@ abstract class PlayerEntityModelMixin {
                 model.hat.visible = false
                 model.body.visible = false
                 model.jacket.visible = false
-                val showHands = !RiposteClient.CLIENT_CONFIG.firstPersonAnimations || !RiposteClient.currentParryAnimation.startsWith("parry_")
-                model.rightArm.visible = showHands
-                model.rightSleeve.visible = showHands
-                model.leftArm.visible = showHands && RiposteClient.renderLeftArm
-                model.leftSleeve.visible = showHands && RiposteClient.renderLeftArm
+                val arms = RiposteClient.CLIENT_CONFIG.showParryArms || !RiposteClient.currentParryAnimation.startsWith("parry_weapon")
+                model.rightArm.visible = arms
+                model.rightSleeve.visible = arms
+                model.leftArm.visible = arms && RiposteClient.renderLeftArm
+                model.leftSleeve.visible = arms && RiposteClient.renderLeftArm
                 model.leftLeg.visible = false
                 model.leftPants.visible = false
                 model.rightLeg.visible = false

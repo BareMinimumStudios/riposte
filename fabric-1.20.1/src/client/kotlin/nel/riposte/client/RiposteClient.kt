@@ -447,9 +447,10 @@ class RiposteClient : ClientModInitializer {
             renderLeftArm = left
         }
         val firstPerson = CLIENT_CONFIG.firstPersonAnimations
-        val showHands = firstPerson && !FPMCompat.isFpmEnabled && !name.startsWith("parry_")
+        val showHands = firstPerson && !FPMCompat.isFpmEnabled
         playback.setFirstPersonMode(if (firstPerson) FirstPersonMode.THIRD_PERSON_MODEL else FirstPersonMode.NONE)
-        playback.setFirstPersonConfiguration(FirstPersonConfiguration(showHands, showHands && left, showHands, showHands && left))
+        val showArms = showHands && (CLIENT_CONFIG.showParryArms || !name.startsWith("parry_weapon"))
+        playback.setFirstPersonConfiguration(FirstPersonConfiguration(showArms, showArms && left, showHands, showHands && left))
         layer.replaceAnimationWithFade(AbstractFadeModifier.standardFadeIn(5, Ease.INOUTSINE), playback)
     }
 

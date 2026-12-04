@@ -23,22 +23,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo
 
 @Mixin(HeldItemRenderer::class)
 abstract class HeldItemRendererMixin {
-    @Inject(method = ["renderFirstPersonItem"], at = [At("HEAD")], cancellable = true)
+    @Inject(method = ["renderFirstPersonItem"], at = [At("HEAD")])
     private fun `riposte$renderCustomViewmodel`(
         player: AbstractClientPlayerEntity, tickDelta: Float, pitch: Float, hand: Hand,
         swingProgress: Float, item: ItemStack, equipProgress: Float, matrices: MatrixStack,
         vertexConsumers: VertexConsumerProvider, light: Int, ci: CallbackInfo
     ) {
         if (!RiposteClient.CLIENT_CONFIG.firstPersonAnimations || FPMCompat.isFpmEnabled) return
-        if (player !== MinecraftClient.getInstance().player) return
+        if (player !== MinecraftClient.getInstance().player || hand != Hand.MAIN_HAND) return
         val animation = PlayerAnimationAccess.getPlayerAssociatedData(player)
             .get(Identifier(Riposte.MOD_ID, "animation")) ?: return
         if (!animation.isActive) return
-        if (RiposteClient.currentParryAnimation.startsWith("parry_")) {
-            ci.cancel()
-            return
-        }
-        if (hand != Hand.MAIN_HAND) return
 
         matrices.translate(0.0, -0.5, 0.0)
         applyBone(animation, "rightArm", tickDelta, matrices)

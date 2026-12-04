@@ -7,6 +7,9 @@ import com.zigythebird.playeranim.api.PlayerAnimationFactory
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonConfiguration
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode
 import com.zigythebird.playeranimcore.enums.PlayState
+import com.zigythebird.playeranimcore.animation.layered.modifier.AdjustmentModifier
+import com.zigythebird.playeranimcore.math.Vec3f
+import java.util.Optional
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.player.AbstractClientPlayer
@@ -23,7 +26,13 @@ internal object CombatAnimationPlayer {
 
     fun register() {
         PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(layerId, 1000) { player ->
-            PlayerAnimationController(player) { _, _, _ -> PlayState.STOP }
+            PlayerAnimationController(player) { _, _, _ -> PlayState.STOP }.also { controller ->
+                controller.addModifierLast(AdjustmentModifier { bone, data ->
+                    if (data?.isFirstPersonPass == true && bone == "body" && controller.isFirstPersonFollowsCamera) {
+                        Optional.of(AdjustmentModifier.PartModifier(Vec3f.ZERO, Vec3f(0f, 1.75f, -7f)))
+                    } else Optional.empty()
+                })
+            }
         }
     }
 
@@ -68,12 +77,13 @@ internal object CombatAnimationPlayer {
             controller.setFirstPersonModeHandler {
                 if (RiposteSettings.client.firstPersonAnimations) RipostePalPlayback.firstPersonMode(it) else FirstPersonMode.NONE
             }
-            val showHands = !ParryAnimations.hidesFirstPersonHands(packet.clip)
-            controller.setFirstPersonConfiguration(
-                FirstPersonConfiguration(showHands, showHands, showHands, showHands, showHands),
-            )
+            controller.setFirstPersonConfigurationHandler {
+                val arms = RiposteSettings.client.showParryArms || !packet.clip.startsWith("parry_weapon")
+                FirstPersonConfiguration(arms, arms, true, true, arms)
+            }
         }
-        RipostePalPlayback.play(controller, clip, packet.clip)
+        RipostePalPlayback.configureParryView(controller, packet.clip)
+        RipostePalPlayback.play(controller, clip)
     }
 
     fun isFinishing(): Boolean = track != null
