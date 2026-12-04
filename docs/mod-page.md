@@ -37,6 +37,12 @@ Equip **Leather Socks** in your parry slot and press **R** just before you hit t
 
 ![The player falls from a height and rolls through the landing without losing health](https://raw.githubusercontent.com/BareMinimumStudios/riposte/main/docs/media/fall-parry.gif)
 
+### Parry a lethal command with Void Guard
+
+Equip **Void Guard** in your parry slot. In this Minecraft 26.3 demo, a timed parry blocks the damage from Minecraft’s **/kill** command.
+
+![Void Guard blocks a lethal command during a timed parry](https://raw.githubusercontent.com/BareMinimumStudios/riposte/main/docs/media/void-guard-parry.gif)
+
 ### Finish a weakened enemy
 
 Enable **Finishers** in the server config. Build progress with successful parries or kick combos, then press **H** when the finisher prompt appears over an eligible enemy.
