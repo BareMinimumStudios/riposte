@@ -25,13 +25,13 @@ Tap **R** just before the hit lands. Hit that same mob right after the parry and
 
 ![A zombie rushes the player, gets parried, and is knocked back by a kick](https://raw.githubusercontent.com/BareMinimumStudios/riposte/main/docs/media/parry-and-kick.gif)
 
-### Send the bolt back
+### Send projectiles back
 
-Put an **Iron Guard** in your parry slot, aim at the pillager, and tap **R** just as the bolt reaches you. With projectile deflection on, it goes right back where you aimed.
+Put an **Iron Guard** in your parry slot, aim at the pillager, and tap **R** just as the projectile reaches you. With projectile deflection on, it goes right back where you aimed.
 
-![A pillager fires a crossbow bolt and the player parries it back toward the pillager](https://raw.githubusercontent.com/BareMinimumStudios/riposte/main/docs/media/projectile-parry.gif)
+![A pillager fires a projectile and the player parries it back toward the pillager](https://raw.githubusercontent.com/BareMinimumStudios/riposte/main/docs/media/projectile-parry.gif)
 
-### Parry the ground
+### Parry fall damage
 
 Take the drop with **Leather Socks** in your parry slot. Tap **R** at the last second and roll out of the landing with your hearts intact.
 
