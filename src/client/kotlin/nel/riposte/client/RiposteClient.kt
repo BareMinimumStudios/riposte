@@ -46,7 +46,6 @@ import net.fabricmc.fabric.api.resource.ResourceManagerHelper
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.MinecraftClient
-import net.minecraft.client.gl.PostEffectProcessor
 import net.minecraft.client.gui.DrawContext
 import net.minecraft.client.network.AbstractClientPlayerEntity
 import net.minecraft.client.option.KeyBinding
@@ -74,7 +73,7 @@ class RiposteClient : ClientModInitializer {
     private lateinit var parryKey: KeyBinding
     private lateinit var finisherKey: KeyBinding
     private var finisherPromptTarget: LivingEntity? = null
-    private var lethalOutline: PostEffectProcessor? = null
+    private var outlineUntil = 0L
     private var wasCharging = false
 
     override fun onInitializeClient() {
@@ -114,6 +113,7 @@ class RiposteClient : ClientModInitializer {
                 attemptParry(MinecraftClient.getInstance())
             ) ActionResult.SUCCESS else ActionResult.PASS
         }
+        WorldRenderEvents.START.register { updateOutline(MinecraftClient.getInstance()) }
         WorldRenderEvents.AFTER_ENTITIES.register(::drawPrompt)
         HudRenderCallback.EVENT.register { graphics, _ -> drawHud(graphics) }
     }
@@ -246,9 +246,7 @@ class RiposteClient : ClientModInitializer {
     }
 
     private fun endTick(client: MinecraftClient) {
-        if (lethalOutline != null && (!CLIENT_CONFIG.lethalParryShader || client.world == null ||
-                System.currentTimeMillis() - lastLethalParryTimestamp >= CLIENT_CONFIG.lethalShaderDurationMs)
-        ) clearLethalOutline(client)
+        updateOutline(client)
 
         val player = client.player
         if (player != null) {
@@ -371,21 +369,24 @@ class RiposteClient : ClientModInitializer {
     }
 
     private fun startLethalOutline(client: MinecraftClient) {
-        lastLethalParryTimestamp = System.currentTimeMillis()
-        if (!CLIENT_CONFIG.lethalParryShader) return
-        val renderer = client.gameRenderer as GameRendererInvoker
-        if (renderer.`riposte$getPostProcessor`() == null) {
-            renderer.invokeLoadPostProcessor(lethalOutlineId)
-            lethalOutline = renderer.`riposte$getPostProcessor`()
+        val duration = CLIENT_CONFIG.lethalShaderDurationMs
+        if (!CLIENT_CONFIG.lethalParryShader || duration <= 0 || client.world == null) return
+        val effect = (client.gameRenderer as GameRendererInvoker).`riposte$getPostProcessor`()
+        if (effect != null && effect.name != lethalOutlineId.toString()) return
+        outlineUntil = System.nanoTime() / 1_000_000 + duration
+        if (effect == null) (client.gameRenderer as GameRendererInvoker).invokeLoadPostProcessor(lethalOutlineId)
+    }
+
+    private fun updateOutline(client: MinecraftClient) {
+        if (client.player == null || !CLIENT_CONFIG.lethalParryShader || System.nanoTime() / 1_000_000 >= outlineUntil) {
+            clearLethalOutline(client)
         }
     }
 
     private fun clearLethalOutline(client: MinecraftClient) {
-        val renderer = client.gameRenderer as GameRendererInvoker
-        if (lethalOutline != null && renderer.`riposte$getPostProcessor`() === lethalOutline) {
-            client.gameRenderer.disablePostProcessor()
-        }
-        lethalOutline = null
+        val effect = (client.gameRenderer as GameRendererInvoker).`riposte$getPostProcessor`()
+        if (effect?.name == lethalOutlineId.toString()) client.gameRenderer.disablePostProcessor()
+        outlineUntil = 0L
     }
 
     private fun findFinisherTarget(client: MinecraftClient): LivingEntity? {
@@ -427,7 +428,6 @@ class RiposteClient : ClientModInitializer {
 
     companion object {
         @JvmField var CLIENT_CONFIG = RiposteClientConfig()
-        @JvmField var lastLethalParryTimestamp = 0L
         @JvmField var renderLeftArm = false
         @JvmField var lastParryWasFall = false
         @JvmField var finisherStartTime = 0L

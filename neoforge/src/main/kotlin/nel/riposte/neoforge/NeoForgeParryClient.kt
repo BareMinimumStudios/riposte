@@ -29,7 +29,6 @@ import net.minecraft.client.gui.Font
 import net.minecraft.client.renderer.RenderType
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.util.Mth
-import net.minecraft.client.renderer.PostChain
 import net.minecraft.client.Minecraft
 import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.resources.ResourceLocation
@@ -40,6 +39,7 @@ import net.neoforged.neoforge.client.event.InputEvent
 import net.neoforged.neoforge.client.event.ClientTickEvent
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent
+import net.neoforged.neoforge.client.event.RenderFrameEvent
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent
 import net.neoforged.neoforge.client.event.ViewportEvent
 import net.neoforged.neoforge.common.NeoForge
@@ -67,7 +67,6 @@ internal object NeoForgeParryClient {
     private var finisherCameraTrack: FinisherCameraTrack? = null
     private val finisherEndTicks = java.util.WeakHashMap<AbstractClientPlayer, Int>()
     private var outlineUntil = 0L
-    private var outline: PostChain? = null
     private val layerId = ResourceLocation.fromNamespaceAndPath("riposte", "animation")
 
     fun register(bus: IEventBus) {
@@ -86,6 +85,7 @@ internal object NeoForgeParryClient {
             }
         }
         NeoForge.EVENT_BUS.addListener(::drawFinisherPrompt)
+        NeoForge.EVENT_BUS.addListener<RenderFrameEvent.Pre> { updateOutline(Minecraft.getInstance()) }
         NeoForge.EVENT_BUS.addListener<InputEvent.InteractionKeyMappingTriggered> { event ->
             if (!event.isUseItem || event.hand != InteractionHand.MAIN_HAND ||
                 config.parryActivation != RiposteClientConfig.ExecutionMode.CAMERA
@@ -119,7 +119,7 @@ internal object NeoForgeParryClient {
                 finisherEndTicks.clear()
                 clearOutline(client)
             }
-            if (outline != null && (!config.lethalParryShader || now() >= outlineUntil)) clearOutline(client)
+            updateOutline(client)
             while (finisherKey.consumeClick()) {
                 if (promptId >= 0 && client.connection?.hasChannel(ExecuteFinisher.TYPE) == true) {
                     PacketDistributor.sendToServer(ExecuteFinisher(promptId))
@@ -277,21 +277,25 @@ internal object NeoForgeParryClient {
         }
     }
 
-    private fun clearOutline(client: Minecraft) {
-        if (outline != null && client.gameRenderer.currentEffect() === outline) {
-            client.gameRenderer.shutdownEffect()
-        }
-        outline = null
+    private fun startOutline(client: Minecraft) {
+        val duration = config.lethalShaderDurationMs
+        if (!config.lethalParryShader || duration <= 0 || client.level == null) return
+        val effect = client.gameRenderer.currentEffect()
+        if (effect != null && effect.name != outlineId.toString()) return
+        outlineUntil = now() + duration
+        if (effect == null) client.gameRenderer.loadEffect(outlineId)
     }
 
-    private fun startOutline(client: Minecraft) {
-        if (!config.lethalParryShader) return
-        val renderer = client.gameRenderer
-        if (renderer.currentEffect() == null) {
-            renderer.loadEffect(outlineId)
-            outline = renderer.currentEffect()
+    private fun updateOutline(client: Minecraft) {
+        if (client.player == null || !config.lethalParryShader || now() >= outlineUntil) {
+            clearOutline(client)
         }
-        outlineUntil = now() + config.lethalShaderDurationMs.coerceAtLeast(0)
+    }
+
+    private fun clearOutline(client: Minecraft) {
+        val effect = client.gameRenderer.currentEffect()
+        if (effect?.name == outlineId.toString()) client.gameRenderer.shutdownEffect()
+        outlineUntil = 0L
     }
 
     fun showParryParticles(packet: ParryVisuals) {
