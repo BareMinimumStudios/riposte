@@ -10,6 +10,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import net.minecraft.resources.ResourceLocation
+import net.minecraft.server.TickTask
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvent
 import net.minecraft.sounds.SoundSource
@@ -20,6 +21,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier
 import net.minecraft.world.entity.ai.attributes.Attributes
 import net.neoforged.neoforge.event.tick.EntityTickEvent
 import net.neoforged.neoforge.event.tick.PlayerTickEvent
+import net.minecraft.world.entity.projectile.AbstractArrow
 import net.minecraft.world.entity.projectile.Projectile
 import net.minecraft.world.item.DiggerItem
 import net.minecraft.world.item.Item
@@ -179,11 +181,7 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
             )
         }
         if (isProjectile && projectile != null && config.deflectProjectiles) {
-            val look = player.lookAngle
-            projectile.owner = player
-            projectile.setPos(player.eyePosition.add(look.scale(1.0)))
-            projectile.deltaMovement = look.scale(projectile.deltaMovement.length().coerceAtLeast(1.5))
-            projectile.hurtMarked = true
+            deflect(projectile, player)
         } else if (attacker != null && !isProjectile) {
             knockBack(attacker, player, config.parryKnockback * if (ironGuard) config.accessories.ironGuard.knockbackMultiplier else 1.0)
             if (config.hitstop) {
@@ -228,6 +226,27 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
         }
         playSound(player, sound.get())
         player.serverLevel().sendParticles(ParticleTypes.FIREWORK, player.x, player.eyeY, player.z, 12, 0.25, 0.25, 0.25, 0.1)
+    }
+
+    private fun deflect(projectile: Projectile, player: ServerPlayer) {
+        val look = player.lookAngle
+        val position = player.eyePosition.add(look)
+        val velocity = look.scale(projectile.deltaMovement.length().coerceAtLeast(1.5))
+        projectile.owner = player
+        projectile.setPos(position)
+        projectile.deltaMovement = velocity
+        projectile.hurtMarked = true
+        if (projectile is AbstractArrow) {
+            // Arrow collision can reverse velocity after the canceled damage call returns.
+            val server = player.serverLevel().server
+            server.tell(TickTask(server.tickCount) {
+                if (!projectile.isRemoved && projectile.owner === player && projectile.deltaMovement.dot(velocity) <= 0.0) {
+                    projectile.setPos(position)
+                    projectile.deltaMovement = velocity
+                    projectile.hurtMarked = true
+                }
+            })
+        }
     }
 
     private fun applyAccessoryDamage(event: LivingIncomingDamageEvent) {
