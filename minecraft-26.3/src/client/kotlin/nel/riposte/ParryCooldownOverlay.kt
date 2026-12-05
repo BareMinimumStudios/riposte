@@ -42,7 +42,7 @@ internal object ParryCooldownOverlay {
             return
         }
         if (icon.ready && wasCharging && config.playCooldownSound) {
-            client.soundManager.play(SimpleSoundInstance.forUI(RiposteSound.COOLDOWN_READY.sound, 1f, 0.7f + player.random.nextFloat() * 0.6f))
+            client.soundManager.play(SimpleSoundInstance.forUI(RiposteSound.COOLDOWN_READY.sound, 0.7f + player.random.nextFloat() * 0.6f, 1f))
         }
         wasCharging = !icon.ready
         val pose = graphics.pose()

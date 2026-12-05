@@ -11,7 +11,8 @@ import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.level.ServerPlayer
-import net.minecraft.sounds.SoundEvents
+import net.minecraft.sounds.SoundEvent
+import net.minecraft.sounds.SoundSource
 import net.minecraft.tags.DamageTypeTags
 import net.minecraft.world.damagesource.DamageTypes
 import net.minecraft.world.entity.LivingEntity
@@ -116,7 +117,9 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
         state.timing.begin(now)
         state.counterTarget = -1
         PacketDistributor.sendToPlayer(player, ParryCooldown(cooldown))
-        animate(player, if (hasRiposteWeapon(player)) "parry_weapon_ready" else "parry_fist_ready")
+        val armed = hasRiposteWeapon(player)
+        animate(player, if (armed) "parry_weapon_ready" else "parry_fist_ready")
+        playSound(player, (if (armed) NeoForgeRiposte.weaponReady else NeoForgeRiposte.fistReady).get(), volume = 0.25f)
     }
 
     private fun parryDamage(event: LivingIncomingDamageEvent) {
@@ -213,10 +216,17 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
         }
         PacketDistributor.sendToPlayer(player, ParryCooldown(cooldown, state.timing.elapsedCooldown(time)))
 
-        val animation = if (isFall) ParryAnimations.FALL else ParryAnimations.groundVariant(hasRiposteWeapon(player))
+        val armed = hasRiposteWeapon(player)
+        val animation = if (isFall) ParryAnimations.FALL else ParryAnimations.groundVariant(armed)
         animate(player, animation)
         if (lethal) PacketDistributor.sendToPlayer(player, ParryAnimation(player.id, "lethal_outline"))
-        player.playSound(if (isFall) SoundEvents.PLAYER_ATTACK_SWEEP else SoundEvents.SHIELD_BLOCK, 0.8f, 1f)
+        val sound = when {
+            isFall -> NeoForgeRiposte.parryRoll
+            lethal -> NeoForgeRiposte.lethalParry
+            armed -> NeoForgeRiposte.weaponParry
+            else -> NeoForgeRiposte.normalParry
+        }
+        playSound(player, sound.get())
         player.serverLevel().sendParticles(ParticleTypes.FIREWORK, player.x, player.eyeY, player.z, 12, 0.25, 0.25, 0.25, 0.1)
     }
 
@@ -261,7 +271,13 @@ internal class NeoForgeParry(private val config: RiposteConfig) {
         finishers.credit(player, target, kick = true)
         knockBack(target, player, config.parryKnockback * config.kickComboKnockbackMultiplier)
         animate(player, if (hasRiposteWeapon(player)) "weapon_kick_hit" else "kick_hit")
-        player.playSound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1f, 1f)
+        playSound(player, NeoForgeRiposte.kickCombo.get(), pitchSpread = 0.4f)
+    }
+
+    private fun playSound(player: ServerPlayer, sound: SoundEvent, volume: Float = 1f, pitchSpread: Float = 0.6f) {
+        val level = player.serverLevel()
+        val pitch = 1f + (level.random.nextFloat() - 0.5f) * pitchSpread
+        level.playSound(null, player.blockPosition(), sound, SoundSource.PLAYERS, volume, pitch)
     }
 
     private fun knockBack(target: LivingEntity, player: ServerPlayer, strength: Double) {

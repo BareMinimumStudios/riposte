@@ -205,7 +205,8 @@ internal class NeoForgeFinishers(private val config: RiposteConfig.Finishers) {
                 val sound = event.values?.randomOrNull() ?: event.value ?: return
                 val id = ResourceLocation.tryParse(sound) ?: return
                 BuiltInRegistries.SOUND_EVENT.getOptional(id).ifPresent {
-                    level.playSound(null, target.x, target.y, target.z, it, SoundSource.PLAYERS, 1f, 1f)
+                    val pitch = 1f + (level.random.nextFloat() - 0.5f) * 0.4f
+                    level.playSound(null, target.x, target.y, target.z, it, SoundSource.PLAYERS, 1f, pitch)
                 }
             }
             "blood" -> level.sendParticles(

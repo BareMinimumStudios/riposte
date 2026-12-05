@@ -194,7 +194,7 @@ internal object ServerParry {
         }
         knockBack(target, player, config.parryKnockback * config.kickComboKnockbackMultiplier, source, amount)
         animate(player, if (hasRiposteWeapon(player)) "weapon_kick_hit" else "kick_hit")
-        RiposteSound.KICK_COMBO.play(player)
+        RiposteSound.KICK_COMBO.play(player, pitchSpread = 0.4f)
     }
 
     fun consumeHitstop(entity: LivingEntity): Boolean {

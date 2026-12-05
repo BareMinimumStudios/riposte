@@ -20,6 +20,8 @@ Release notes follow [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.
 
 ### Fixed
 
+- Restored custom parry and kick sounds on NeoForge 1.21.1 and matched finisher and cooldown sound pitch across loaders.
+
 - Made NeoForge finisher camera lock and parry particle settings affect gameplay.
 - Made the NeoForge first-person animation toggle apply during PAL playback.
 

@@ -56,12 +56,23 @@ class NeoForgeRiposte(bus: IEventBus) {
         internal val parryTrailLight = particles.register("parry_trail_light") { -> SimpleParticleType(false) }
         private val sounds = DeferredRegister.create(Registries.SOUND_EVENT, ID)
 
+        internal val weaponParry = registerSound("weapon_parry")
+        internal val normalParry = registerSound("normal_parry")
+        internal val kickCombo = registerSound("kick_combo")
+        internal val lethalParry = registerSound("lethal_parry")
+        internal val cooldownReady = registerSound("cooldown_charge_finish")
+        internal val fistReady = registerSound("parry_fist_ready")
+        internal val weaponReady = registerSound("parry_weapon_ready")
+        internal val parryRoll = registerSound("parry_roll")
+
         init {
-            for (name in listOf("finisher_fist1", "finisher_fist2", "finisher_fist3")) {
-                val id = ResourceLocation.fromNamespaceAndPath(ID, name)
-                sounds.register(name) { -> SoundEvent.createVariableRangeEvent(id) }
-            }
+            registerSound("finisher_fist1")
+            registerSound("finisher_fist2")
+            registerSound("finisher_fist3")
         }
+
+        private fun registerSound(name: String) =
+            sounds.register(name) { -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(ID, name)) }
 
         val ironGuard = accessory("iron_guard", Rarity.RARE, tooltip = {
             listOf(text("passive.projectile"), text("modifier.recharge_rate", config.accessories.ironGuard.rechargeRate))

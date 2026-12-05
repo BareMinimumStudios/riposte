@@ -21,8 +21,9 @@ internal enum class RiposteSound(path: String) {
     val id: Identifier = Identifier.fromNamespaceAndPath("riposte", path)
     val sound: SoundEvent = SoundEvent.createVariableRangeEvent(id)
 
-    fun play(player: ServerPlayer, volume: Float = 1f) {
-        val pitch = 0.7f + player.random.nextFloat() * 0.6f
-        player.level().playSound(null, player.x, player.y, player.z, sound, SoundSource.PLAYERS, volume, pitch)
+    fun play(player: ServerPlayer, volume: Float = 1f, pitchSpread: Float = 0.6f) {
+        val level = player.level()
+        val pitch = 1f + (level.random.nextFloat() - 0.5f) * pitchSpread
+        level.playSound(null, player.blockPosition(), sound, SoundSource.PLAYERS, volume, pitch)
     }
 }

@@ -17,7 +17,6 @@ import me.fzzyhmstrs.fzzy_config.api.RegisterType
 import nel.riposte.CombatFlash
 import nel.riposte.CooldownHud
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
-import net.minecraft.sounds.SoundEvent
 import nel.riposte.FinisherCameraTrack
 import nel.riposte.ParryCameraMotion
 import nel.riposte.FinisherCameraOffset
@@ -56,7 +55,7 @@ internal object NeoForgeParryClient {
     private val parryIconFull = guiTexture("cooldown_parry")
     private val parryIconEmpty = guiTexture("cooldown_parry_empty")
     private val parryIconCharging = guiTexture("cooldown_parry_charging")
-    private val chargeSound = SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("riposte", "cooldown_charge_finish"))
+
     private var cooldownStartedAt: Long? = null
     private var cooldownDuration = 0L
     private var wasCharging = false
@@ -225,7 +224,7 @@ internal object NeoForgeParryClient {
             if (icon.ready) {
                 graphics.blit(parryIconFull, -8, -8, 0f, 0f, 16, 16, 16, 16)
                 if (wasCharging && config.playCooldownSound) {
-                    client.soundManager.play(SimpleSoundInstance.forUI(chargeSound, 1f, 0.7f + player.random.nextFloat() * 0.6f))
+                    client.soundManager.play(SimpleSoundInstance.forUI(NeoForgeRiposte.cooldownReady.get(), 0.7f + player.random.nextFloat() * 0.6f, 1f))
                 }
                 wasCharging = false
             } else {
